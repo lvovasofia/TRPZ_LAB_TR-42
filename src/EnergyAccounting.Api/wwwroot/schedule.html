@@ -201,7 +201,6 @@
             }
         }
 
-        // Список рецептів для вибору — з довідника (GET /api/recipes).
         async function loadRecipes() {
             recipeSelect.replaceChildren();
 
@@ -212,13 +211,11 @@
                 });
 
                 if (response.status === 401) {
-                    // Не увійшла: форма лишається як є, повідомлення з'явиться після натискання «Додати».
                     return;
                 }
 
                 const recipes = await response.json();
 
-                // Передумова UC-05: у довіднику є хоча б один рецепт.
                 if (recipes.length === 0) {
                     showMessage(
                         "Довідник порожній. Спочатку створіть рецепт.", true);
@@ -238,7 +235,6 @@
             }
         }
 
-        // FR-10: таблиця 7 днів × 3 прийоми їжі, вільні комірки порожні.
         function renderSchedule(entries) {
             const grid = document.createElement("table");
 
@@ -299,7 +295,6 @@
             }
         }
 
-        // UC-05: надсилаємо запит на додавання (POST /api/schedule).
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
             addButton.disabled = true;
@@ -324,8 +319,6 @@
 
                 const data = await response.json();
 
-                // Відмова (зокрема 409 — слот зайнятий): показуємо
-                // повідомлення сервера, розклад не змінюється.
                 if (!response.ok) {
                     showMessage(
                         data.message || "Не вдалося додати запис.", true);
