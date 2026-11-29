@@ -1,64 +1,72 @@
-@startuml
+Ôªø@startuml
+' –î—ñ–∞–≥—Ä–∞–º–∞ –∫–ª–∞—Å—ñ–≤ –∑–±–µ—Ä–µ–∂—É–≤–∞–Ω–∏—Ö –¥–∞–Ω–∏—Ö ‚Äî v1.0 + S1 (SQLite, EF Core)
 skinparam classAttributeIconSize 0
+skinparam dpi 150
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam defaultFontSize 12
+hide circle
+hide methods
 
-class User {
-  - email: String
-  - passwordHash: String
-  + verifyPassword(password: String): Boolean
+title ¬´–ü–ª–∞–Ω—É–≤–∞–ª—å–Ω–∏–∫–∞ –º–µ–Ω—é¬ª
+
+class User <<table: Users>> {
+  + Id : Guid <<PK>>
+  --
+  + Email : String <<unique, required>>
+  + PasswordHash : String <<required>>
 }
 
-class WeeklySchedule {
-  + isSlotAvailable(day: DayOfWeek, meal: MealType): Boolean
-  + addEntry(day: DayOfWeek, meal: MealType, recipe: Recipe)
+class Recipe <<table: Recipes>> {
+  + Id : Guid <<PK>>
+  --
+  + OwnerId : Guid <<FK ‚Üí Users.Id, required>>
+  + Name : String <<required>>
+  ..
+  unique (OwnerId, Name)
 }
 
-class ScheduleEntry {
-  - day: DayOfWeek
-  - meal: MealType
+class Ingredient <<table: Ingredients>> {
+  + Id : Int <<PK, autoincrement>>
+  --
+  + RecipeId : Guid <<FK ‚Üí Recipes.Id, required>>
+  + Name : String <<required>>
+  + Quantity : Decimal <<required, > 0>>
+  + Unit : String <<required>>
 }
 
-class Recipe {
-  - name: String
-  + addIngredient(name: String, quantity: Decimal, unit: String)
-}
-
-class Ingredient {
-  - name: String
-  - quantity: Decimal
-  - unit: String
-}
-
-class ShoppingList {
-  + generate(schedule: WeeklySchedule)
-}
-
-class ShoppingListItem {
-  - name: String
-  - unit: String
-  - totalQuantity: Decimal
+class ScheduleEntry <<table: ScheduleEntries>> {
+  + Id : Int <<PK, autoincrement>>
+  --
+  + UserId : Guid <<FK ‚Üí Users.Id, required>>
+  + RecipeId : Guid <<FK ‚Üí Recipes.Id, required>>
+  + Day : DayOfWeek <<required, int>>
+  + Meal : MealType <<required, int>>
+  ..
+  unique (UserId, Day, Meal)
 }
 
 enum DayOfWeek {
-  MONDAY
-  TUESDAY
-  WEDNESDAY
-  THURSDAY
-  FRIDAY
-  SATURDAY
-  SUNDAY
+  Sunday = 0
+  Monday = 1
+  Tuesday = 2
+  Wednesday = 3
+  Thursday = 4
+  Friday = 5
+  Saturday = 6
 }
 
 enum MealType {
-  BREAKFAST
-  LUNCH
-  DINNER
+  Breakfast = 0
+  Lunch = 1
+  Dinner = 2
 }
 
-User "1" --> "0..*" Recipe : Ï‡∫
-User "1" --> "1" WeeklySchedule : Ï‡∫
-WeeklySchedule "1" *-- "0..*" ScheduleEntry : ÒÍÎ‡‰‡∫Ú¸Òˇ Á
-ScheduleEntry "0..*" --> "1" Recipe : ÔÓÒËÎ‡∫Ú¸Òˇ Ì‡
-Recipe "1" *-- "1..*" Ingredient : Ï≥ÒÚËÚ¸
-ShoppingList ..> WeeklySchedule : ÙÓÏÛ∫Ú¸Òˇ Á
-ShoppingList "1" *-- "1..*" ShoppingListItem : Ï≥ÒÚËÚ¸
+User "1" -- "0..*" Recipe : –≤–æ–ª–æ–¥—ñ—î >
+Recipe "1" *-- "1..*" Ingredient : –º—ñ—Å—Ç–∏—Ç—å\n(ON DELETE CASCADE)
+User "1" -- "0..*" ScheduleEntry : –º–∞—î —Ä–æ–∑–∫–ª–∞–¥ >
+ScheduleEntry "0..*" --> "1" Recipe : –ø–æ—Å–∏–ª–∞—î—Ç—å—Å—è –Ω–∞\n(ON DELETE RESTRICT)
+ScheduleEntry ..> DayOfWeek
+ScheduleEntry ..> MealType
+DayOfWeek -[hidden]right- MealType
 @enduml
