@@ -1,27 +1,19 @@
+
 using System.Net.Mail;
 using EnergyAccounting.Api.Models;
+using EnergyAccounting.Api.Storage;
 using Microsoft.AspNetCore.Identity;
 
 namespace EnergyAccounting.Api.Services;
 
 public class AuthService
 {
-    private readonly List<User> _users = new();
-    private readonly object _lock = new();
+    private readonly IStorage _storage;
     private readonly PasswordHasher<User> _hasher = new();
 
-    private User? FindUser(string email)
+    public AuthService(IStorage storage)
     {
-        foreach (var user in _users)
-        {
-            if (string.Equals(user.Email, email,
-                StringComparison.OrdinalIgnoreCase))
-            {
-                return user;
-            }
-        }
-
-        return null;
+        _storage = storage;
     }
 
     public (bool Success, string Message) Register(
@@ -46,24 +38,24 @@ public class AuthService
             return (false, "Пароль має містити мінімум 8 символів.");
         }
 
-        lock (_lock)
+        if (_storage.FindUserByEmail(email) != null)
         {
-            if (FindUser(email) != null)
-            {
-                return (false, "Користувач вже існує.");
-            }
-
-            var user = new User
-            {
-                Email = email
-            };
-
-            user.PasswordHash = _hasher.HashPassword(user, password);
-
-            _users.Add(user);
-
-            return (true, "Реєстрація успішна.");
+            return (false, "Користувач вже існує.");
         }
+
+        var user = new User
+        {
+            Email = email
+        };
+
+        user.PasswordHash = _hasher.HashPassword(user, password);
+
+        if (!_storage.TryAddUser(user))
+        {
+            return (false, "Користувач вже існує.");
+        }
+
+        return (true, "Реєстрація успішна.");
     }
 
     public (bool Success, string Message, Guid? UserId) Login(
@@ -75,43 +67,28 @@ public class AuthService
             return (false, "Заповніть усі поля.", null);
         }
 
-        lock (_lock)
+        var user = _storage.FindUserByEmail(email.Trim());
+
+        if (user == null)
         {
-            var user = FindUser(email.Trim());
-
-            if (user == null)
-            {
-                return (false, "Неправильна пошта або пароль.", null);
-            }
-
-            var result = _hasher.VerifyHashedPassword(
-                user, user.PasswordHash, password);
-
-            if (result == PasswordVerificationResult.Failed)
-            {
-                return (false, "Неправильна пошта або пароль.", null);
-            }
-
-            return (true, "Вхід успішний.", user.Id);
+            return (false, "Неправильна пошта або пароль.", null);
         }
+
+        var result = _hasher.VerifyHashedPassword(
+            user, user.PasswordHash, password);
+
+        if (result == PasswordVerificationResult.Failed)
+        {
+            return (false, "Неправильна пошта або пароль.", null);
+        }
+
+        return (true, "Вхід успішний.", user.Id);
     }
 
-    public int UserCount
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _users.Count;
-            }
-        }
-    }
+    public int UserCount => _storage.UserCount;
 
     public bool UserExists(Guid userId)
     {
-        lock (_lock)
-        {
-            return _users.Any(user => user.Id == userId);
-        }
+        return _storage.UserExists(userId);
     }
 }

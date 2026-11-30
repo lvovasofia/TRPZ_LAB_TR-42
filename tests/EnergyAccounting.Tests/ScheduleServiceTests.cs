@@ -1,5 +1,7 @@
-﻿using EnergyAccounting.Api.Contracts;
+﻿
+using EnergyAccounting.Api.Contracts;
 using EnergyAccounting.Api.Services;
+using EnergyAccounting.Api.Storage;
 
 namespace EnergyAccounting.Tests;
 
@@ -22,8 +24,9 @@ public class ScheduleServiceTests
     [Fact]
     public void Add_FreeSlot_EntryIsAdded()
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var recipeId = CreateRecipe(recipes, UserA, "Налисники");
 
         var result = schedule.Add(UserA, "Monday", "Breakfast", recipeId);
@@ -39,8 +42,9 @@ public class ScheduleServiceTests
     [Fact]
     public void Add_TakenSlot_IsRejectedAndScheduleUnchanged()
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var first = CreateRecipe(recipes, UserA, "Налисники");
         var second = CreateRecipe(recipes, UserA, "Омлет");
         schedule.Add(UserA, "Monday", "Breakfast", first);
@@ -58,8 +62,9 @@ public class ScheduleServiceTests
     [Fact]
     public void Add_SameDayOtherMeal_IsAccepted()
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var recipeId = CreateRecipe(recipes, UserA, "Налисники");
         schedule.Add(UserA, "Monday", "Breakfast", recipeId);
 
@@ -72,8 +77,9 @@ public class ScheduleServiceTests
     [Fact]
     public void Add_OtherUsersRecipe_IsRejected()
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var recipeOfB = CreateRecipe(recipes, UserB, "Чужий рецепт");
 
         var result = schedule.Add(UserA, "Monday", "Lunch", recipeOfB);
@@ -92,8 +98,9 @@ public class ScheduleServiceTests
     public void Add_InvalidDayOrMeal_IsRejected(
         string? day, string? meal, string expectedCode)
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var recipeId = CreateRecipe(recipes, UserA, "Налисники");
 
         var result = schedule.Add(UserA, day, meal, recipeId);
@@ -106,8 +113,9 @@ public class ScheduleServiceTests
     [Fact]
     public void GetForUser_ReturnsOnlyOwnEntries()
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var recipeOfA = CreateRecipe(recipes, UserA, "Налисники");
         schedule.Add(UserA, "Monday", "Breakfast", recipeOfA);
 
@@ -118,8 +126,9 @@ public class ScheduleServiceTests
     [Fact]
     public void GetForUser_IsSortedFromMonday()
     {
-        var recipes = new RecipeService();
-        var schedule = new ScheduleService(recipes);
+        var storage = new InMemoryStorage();
+        var recipes = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
         var recipeId = CreateRecipe(recipes, UserA, "Налисники");
         schedule.Add(UserA, "Sunday", "Lunch", recipeId);
         schedule.Add(UserA, "Monday", "Lunch", recipeId);

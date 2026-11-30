@@ -1,6 +1,7 @@
 using System.Globalization;
 using EnergyAccounting.Api.Contracts;
 using EnergyAccounting.Api.Services;
+using EnergyAccounting.Api.Storage;
 
 namespace EnergyAccounting.Tests;
 
@@ -19,8 +20,8 @@ public class RecipeServiceTests
     [Fact]
     public void Create_ValidRecipe_IsSavedWithTrimmedFields()
     {
-        var service = new RecipeService();
 
+        var service = new RecipeService(new InMemoryStorage());
         var result = service.Create(
             UserA,
             "  Налисники  ",
@@ -48,7 +49,7 @@ public class RecipeServiceTests
     [InlineData("   ")]
     public void Create_EmptyOrWhitespaceName_IsRejected(string? name)
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         var result = service.Create(UserA, name, Ingredients());
 
@@ -60,7 +61,7 @@ public class RecipeServiceTests
     [Fact]
     public void Create_TooLongName_IsRejected()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         var result = service.Create(
             UserA,
@@ -75,7 +76,7 @@ public class RecipeServiceTests
     [Fact]
     public void Create_DuplicateName_IsRejectedWithoutChangingState()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
         var first = service.Create(UserA, "Борщ", Ingredients());
 
         var result = service.Create(UserA, " борщ ", Ingredients());
@@ -91,7 +92,7 @@ public class RecipeServiceTests
     [Fact]
     public void Create_SameNameForDifferentUsers_IsAllowed()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         var first = service.Create(UserA, "Борщ", Ingredients());
         var second = service.Create(UserB, "Борщ", Ingredients());
@@ -105,7 +106,7 @@ public class RecipeServiceTests
     [Fact]
     public void Create_NullIngredients_IsRejected()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         var result = service.Create(UserA, "Борщ", null);
 
@@ -117,7 +118,7 @@ public class RecipeServiceTests
     [Fact]
     public void Create_EmptyIngredientList_IsRejected()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         var result = service.Create(
             UserA, "Борщ", new List<IngredientRequest>());
@@ -140,7 +141,7 @@ public class RecipeServiceTests
     public void Create_InvalidIngredient_IsRejectedWithoutChangingState(
         string name, string? quantity, string? unit)
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         decimal? parsed = quantity is null
             ? null
@@ -164,7 +165,7 @@ public class RecipeServiceTests
     [Fact]
     public void Create_ThreeDecimalQuantity_IsAccepted()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         var result = service.Create(
             UserA,
@@ -181,7 +182,7 @@ public class RecipeServiceTests
     [Fact]
     public void GetAll_NoRecipes_ReturnsEmptyList()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
 
         Assert.Empty(service.GetAll(UserA));
     }
@@ -189,7 +190,7 @@ public class RecipeServiceTests
     [Fact]
     public void GetAll_ReturnsOnlyRecipesOfThatUser()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
         service.Create(UserA, "Борщ", Ingredients());
         service.Create(UserB, "Омлет", Ingredients());
 
@@ -202,7 +203,7 @@ public class RecipeServiceTests
     [Fact]
     public void FindOwned_OtherUsersRecipe_ReturnsNull()
     {
-        var service = new RecipeService();
+        var service = new RecipeService(new InMemoryStorage());
         var created = service.Create(UserA, "Борщ", Ingredients());
 
         Assert.NotNull(service.FindOwned(UserA, created.Recipe!.Id));

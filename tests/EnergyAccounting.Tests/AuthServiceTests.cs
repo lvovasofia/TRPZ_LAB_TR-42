@@ -1,4 +1,6 @@
+
 using EnergyAccounting.Api.Services;
+using EnergyAccounting.Api.Storage;
 
 namespace EnergyAccounting.Tests;
 
@@ -7,7 +9,7 @@ public class AuthServiceTests
     [Fact]
     public void RegisterAndLogin_ValidData_Succeeds()
     {
-        var service = new AuthService();
+        var service = new AuthService(new InMemoryStorage());
 
         var register = service.Register(
             "test@example.com", "Test12345");
@@ -23,7 +25,7 @@ public class AuthServiceTests
     [Fact]
     public void Register_DuplicateEmail_DoesNotChangeState()
     {
-        var service = new AuthService();
+        var service = new AuthService(new InMemoryStorage());
 
         service.Register(
             "test@example.com", "Test12345");
@@ -38,7 +40,7 @@ public class AuthServiceTests
     [Fact]
     public void Register_InvalidEmail_IsRejected()
     {
-        var service = new AuthService();
+        var service = new AuthService(new InMemoryStorage());
 
         var result = service.Register(
             "invalid-email", "Test12345");
@@ -49,7 +51,7 @@ public class AuthServiceTests
     [Fact]
     public void Register_ShortPassword_IsRejected()
     {
-        var service = new AuthService();
+        var service = new AuthService(new InMemoryStorage());
 
         var result = service.Register(
             "test@example.com", "123");
@@ -60,7 +62,7 @@ public class AuthServiceTests
     [Fact]
     public void Login_InvalidCredentials_IsRejected()
     {
-        var service = new AuthService();
+        var service = new AuthService(new InMemoryStorage());
 
         service.Register(
             "test@example.com", "Test12345");
