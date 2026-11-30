@@ -11,5 +11,12 @@ public class WeeklySchedule
         !_entries.Any(e => e.Day == day && e.Meal == meal);
 
     public void AddEntry(DayOfWeek day, MealType meal, Recipe recipe) =>
-        _entries.Add(new ScheduleEntry { Day = day, Meal = meal, Recipe = recipe });
+        _entries.Add(new ScheduleEntry
+        {
+            UserId = UserId,
+            Day = day,
+            Meal = meal,
+            RecipeId = recipe.Id,
+            Recipe = recipe
+        });
 }
