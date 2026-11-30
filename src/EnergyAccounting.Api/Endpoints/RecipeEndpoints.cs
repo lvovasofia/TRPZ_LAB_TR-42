@@ -9,7 +9,7 @@ public static class RecipeEndpoints
 {
     public static void MapRecipeEndpoints(this WebApplication app)
     {
-        
+        // UC-03: створити рецепт.
         app.MapPost("/api/recipes",
             async Task<IResult> (HttpContext context, RecipeService recipes) =>
         {
@@ -60,7 +60,7 @@ public static class RecipeEndpoints
         })
         .RequireAuthorization();
 
-       
+        // UC-04: довідник рецептів.
         app.MapGet("/api/recipes",
             (HttpContext context, RecipeService recipes) =>
         {
