@@ -57,7 +57,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Post_WithoutLogin_Returns401()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
 
         var response = await client.PostAsJsonAsync(
@@ -69,7 +69,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Get_WithoutLogin_Returns401()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
 
         var response = await client.GetAsync("/api/recipes");
@@ -80,7 +80,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Get_NewUser_ReturnsEmptyList()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "empty-recipes@example.com");
 
@@ -95,7 +95,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Post_ValidRecipe_Returns201AndAppearsInCatalog()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "create-recipe@example.com");
 
@@ -116,7 +116,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Post_DuplicateName_Returns409AndCatalogIsUnchanged()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "duplicate-recipe@example.com");
 
@@ -141,7 +141,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Post_ZeroQuantity_Returns400AndCatalogIsUnchanged()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "zero-quantity@example.com");
 
@@ -169,7 +169,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Post_EmptyName_Returns400()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "empty-name@example.com");
 
@@ -185,7 +185,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Post_NoIngredients_Returns400()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "no-ingredients@example.com");
 
@@ -208,7 +208,7 @@ public class RecipeEndpointsTests
     [InlineData("{\"name\":123,\"ingredients\":\"текст\"}")]
     public async Task Post_MalformedBody_Returns400WithMessage(string body)
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(
             client, $"malformed-{Guid.NewGuid():N}@example.com");
@@ -230,7 +230,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Get_ReturnsOnlyOwnRecipes()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var first = CreateClient(factory);
         using var second = CreateClient(factory);
 

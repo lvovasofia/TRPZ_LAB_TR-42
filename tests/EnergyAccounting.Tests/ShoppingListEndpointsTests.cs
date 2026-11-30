@@ -36,7 +36,7 @@ public class ShoppingListEndpointsTests
     private static WebApplicationFactory<Program> CreateFactory(
         TestIngredientSource source)
     {
-        return new WebApplicationFactory<Program>()
+        return new TestAppFactory()
             .WithWebHostBuilder(builder =>
             {
                 builder.ConfigureServices(services =>
@@ -80,7 +80,10 @@ public class ShoppingListEndpointsTests
 
         login.EnsureSuccessStatusCode();
 
-        var auth = factory.Services
+        // AuthService тепер Scoped, тому береться з окремої області.
+        using var scope = factory.Services.CreateScope();
+
+        var auth = scope.ServiceProvider
             .GetRequiredService<AuthService>();
 
         var result = auth.Login(email, password);
@@ -156,4 +159,4 @@ public class ShoppingListEndpointsTests
             HttpStatusCode.BadRequest,
             response.StatusCode);
     }
-}
+}

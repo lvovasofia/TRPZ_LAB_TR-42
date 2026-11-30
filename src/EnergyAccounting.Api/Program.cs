@@ -4,18 +4,32 @@ using EnergyAccounting.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using EnergyAccounting.Api.Storage;
+using EnergyAccounting.Api.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<IStorage, InMemoryStorage>();
-builder.Services.AddSingleton<AuthService>();
+// T4 (#20): дані зберігаються в SQLite. Той самий файл бази використовує
+// dotnet ef (AppDbContextFactory), шлях задано в Data/DatabasePath.cs.
+// AddDbContext реєструє контекст як Scoped — один на HTTP-запит.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(DatabasePath.ConnectionString()));
+
+// Сховище отримує контекст через конструктор, тому теж Scoped.
+// Сервіси, що використовують сховище, переведено зі Singleton на Scoped:
+// Singleton не може залежати від Scoped-сервісу
+// («Cannot consume scoped service from singleton»).
+builder.Services.AddScoped<IStorage, SqliteStorage>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<RecipeService>();
+builder.Services.AddScoped<ScheduleService>();
+builder.Services.AddScoped<IShoppingIngredientSource>(
+    sp => sp.GetRequiredService<ScheduleService>());
+
+// Не працює з даними, стан не зберігає — може лишатися Singleton.
 builder.Services.AddSingleton<ShoppingListService>();
-builder.Services.AddSingleton<RecipeService>();
-builder.Services.AddSingleton<ScheduleService>();
-builder.Services.AddSingleton<IShoppingIngredientSource>(
-    sp => sp.GetRequiredService<ScheduleService>()); 
 
 
 builder.Services
