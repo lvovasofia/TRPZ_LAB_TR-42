@@ -48,6 +48,32 @@
 
 Перевірити встановлення: `dotnet --list-sdks` або `dotnet --list-runtimes`.
 
+## База даних (SQLite)
+
+Дані зберігаються в одному файлі SQLite поза каталогами з кодом:
+
+* Windows: `%LOCALAPPDATA%\MealPlanner\mealplanner.db`
+* Linux / macOS: `~/.local/share/MealPlanner/mealplanner.db`
+
+Сервер і інструмент міграцій `dotnet ef` працюють з тим самим файлом
+(шлях задано в `src/EnergyAccounting.Api/Data/DatabasePath.cs`). Інший файл можна
+вказати змінною середовища `MEALPLANNER_DB`. Файл бази та журнали
+(`*.db`, `*.db-shm`, `*.db-wal`) у Git не потрапляють — вони в `.gitignore`.
+
+### Створити базу з нуля
+
+З кореня репозиторію:
+
+```bash
+dotnet tool restore
+dotnet ef database update --project src/EnergyAccounting.Api
+```
+
+Перша команда встановлює інструмент `dotnet-ef` тієї версії, що вказана в
+`.config/dotnet-tools.json`. Друга створює файл бази й застосовує всі міграції
+з `src/EnergyAccounting.Api/Migrations`.
+```
+
 ## Запуск із вихідного коду
 
 ### Visual Studio
@@ -116,6 +142,8 @@ dotnet test
 src/EnergyAccounting.Api/
   Program.cs        реєстрація служб і маршрутів
   Models/           User, Recipe, Ingredient, WeeklySchedule, ScheduleEntry, MealType
+  Data/             AppDbContext (мапінг таблиць), шлях до файла БД, фабрика для dotnet ef
+  Migrations/       міграції бази даних (InitialCreate) і знімок моделі
   Contracts/        запити й відповіді API
   Services/         AuthService, RecipeService, ScheduleService, ShoppingListService
   Endpoints/        маршрути /api/auth, /api/recipes, /api/schedule, /api/shopping-list
@@ -125,6 +153,3 @@ docs/                           вимоги, сценарії, проєкт, м
 docs/models/sequences/          діаграми послідовності фактичної реалізації (Mermaid)
 model/                          діаграми діяльності, діаграма класів, діаграма варіантів використання
 ```
-
-## 
-
