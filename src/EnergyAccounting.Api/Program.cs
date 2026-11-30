@@ -3,12 +3,13 @@ using EnergyAccounting.Api.Services;
 using EnergyAccounting.Api.Endpoints;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
+using EnergyAccounting.Api.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
-
+builder.Services.AddSingleton<IStorage, InMemoryStorage>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<ShoppingListService>();
 builder.Services.AddSingleton<RecipeService>();
