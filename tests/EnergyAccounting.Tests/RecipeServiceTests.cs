@@ -210,4 +210,53 @@ public class RecipeServiceTests
         Assert.Null(service.FindOwned(UserB, created.Recipe.Id));
         Assert.Null(service.FindOwned(UserA, Guid.NewGuid()));
     }
+
+    [Fact]
+    public void Delete_OwnRecipeNotInSchedule_RemovesRecipe()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        var recipe = service.Create(UserA, "Салат", Ingredients()).Recipe!;
+
+        var result = service.Delete(UserA, recipe.Id);
+
+        Assert.True(result.Success);
+        Assert.Empty(service.GetAll(UserA));
+        Assert.Null(service.FindOwned(UserA, recipe.Id));
+    }
+
+    [Fact]
+    public void Delete_RecipeInSchedule_IsRejectedAndDataUnchanged()
+    {
+        var storage = new InMemoryStorage();
+        var service = new RecipeService(storage);
+        var schedule = new ScheduleService(storage);
+        var recipe = service.Create(UserA, "Омлет", Ingredients()).Recipe!;
+        Assert.True(
+            schedule.Add(UserA, "Monday", "Breakfast", recipe.Id).Success);
+
+        var result = service.Delete(UserA, recipe.Id);
+
+        Assert.False(result.Success);
+        Assert.Equal("recipe_in_use", result.Code);
+        Assert.Equal("Рецепт використовується в розкладі", result.Message);
+        var saved = Assert.Single(service.GetAll(UserA));
+        Assert.Equal(2, saved.Ingredients.Count);
+        Assert.Single(schedule.GetForUser(UserA));
+    }
+
+    [Fact]
+    public void Delete_MissingOrForeignRecipe_ReturnsNotFoundAndDataUnchanged()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        var foreign = service.Create(UserB, "Борщ", Ingredients()).Recipe!;
+
+        var missing = service.Delete(UserA, Guid.NewGuid());
+        var other = service.Delete(UserA, foreign.Id);
+
+        Assert.False(missing.Success);
+        Assert.Equal("recipe_not_found", missing.Code);
+        Assert.False(other.Success);
+        Assert.Equal("recipe_not_found", other.Code);
+        Assert.Single(service.GetAll(UserB));
+    }
 }

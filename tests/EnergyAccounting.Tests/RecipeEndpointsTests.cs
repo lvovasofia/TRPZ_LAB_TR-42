@@ -245,4 +245,110 @@ public class RecipeEndpointsTests
         Assert.Equal(1, list.GetArrayLength());
         Assert.Equal("Борщ", list[0].GetProperty("name").GetString());
     }
+
+    private static async Task<Guid> CreateRecipe(
+        HttpClient client, string name)
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/recipes", Borsch(name));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var json = await ReadJson(response);
+        return json.GetProperty("id").GetGuid();
+    }
+
+    [Fact]
+    public async Task Delete_WithoutLogin_Returns401()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+
+        var response = await client.DeleteAsync(
+            $"/api/recipes/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_OwnRecipeNotInSchedule_Returns204AndRemovesIt()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "delete-ok@example.com");
+        var id = await CreateRecipe(client, "Салат");
+
+        var response = await client.DeleteAsync($"/api/recipes/{id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        var list = await ReadJson(await client.GetAsync("/api/recipes"));
+        Assert.Equal(0, list.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Delete_RecipeInSchedule_Returns409AndKeepsData()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "delete-in-use@example.com");
+        var id = await CreateRecipe(client, "Омлет");
+
+        var add = await client.PostAsJsonAsync(
+            "/api/schedule",
+            new AddScheduleEntryRequest("Monday", "Breakfast", id));
+        Assert.Equal(HttpStatusCode.Created, add.StatusCode);
+
+        var response = await client.DeleteAsync($"/api/recipes/{id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        var json = await ReadJson(response);
+        Assert.Equal("recipe_in_use", json.GetProperty("code").GetString());
+        Assert.Equal(
+            "Рецепт використовується в розкладі",
+            json.GetProperty("message").GetString());
+
+        var list = await ReadJson(await client.GetAsync("/api/recipes"));
+        Assert.Equal(1, list.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Delete_UnknownId_Returns404()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "delete-unknown@example.com");
+        await CreateRecipe(client, "Борщ");
+
+        var response = await client.DeleteAsync(
+            $"/api/recipes/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var json = await ReadJson(response);
+        Assert.Equal(
+            "recipe_not_found", json.GetProperty("code").GetString());
+
+        var list = await ReadJson(await client.GetAsync("/api/recipes"));
+        Assert.Equal(1, list.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Delete_ForeignRecipe_Returns404AndKeepsOwnersData()
+    {
+        using var factory = new TestAppFactory();
+        using var owner = CreateClient(factory);
+        using var other = CreateClient(factory);
+        await Login(owner, "delete-owner@example.com");
+        await Login(other, "delete-other@example.com");
+        var id = await CreateRecipe(owner, "Борщ");
+
+        var response = await other.DeleteAsync($"/api/recipes/{id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var list = await ReadJson(await owner.GetAsync("/api/recipes"));
+        Assert.Equal(1, list.GetArrayLength());
+    }
 }

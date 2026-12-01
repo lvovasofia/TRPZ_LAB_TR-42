@@ -72,6 +72,28 @@ public static class RecipeEndpoints
             return Results.Ok(recipes.GetAll(userId));
         })
         .RequireAuthorization();
+
+        // Видалення рецепта: 204 / 409 recipe_in_use / 404.
+        app.MapDelete("/api/recipes/{id:guid}",
+            (Guid id, HttpContext context, RecipeService recipes) =>
+        {
+            if (!TryGetUserId(context.User, out var userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = recipes.Delete(userId, id);
+
+            if (result.Success)
+            {
+                return Results.NoContent();
+            }
+
+            var status = result.Code == "recipe_in_use" ? 409 : 404;
+
+            return Error(status, result.Code!, result.Message);
+        })
+        .RequireAuthorization();
     }
 
     private static bool TryGetUserId(ClaimsPrincipal user, out Guid userId)
