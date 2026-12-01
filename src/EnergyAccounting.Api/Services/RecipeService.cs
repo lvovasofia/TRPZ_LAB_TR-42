@@ -109,6 +109,32 @@ public class RecipeService
             .ToList();
     }
 
+    // Видалення рецепта: лише власний рецепт, який не стоїть у розкладі.
+    public RecipeResult Delete(Guid userId, Guid recipeId)
+    {
+        if (_storage.FindOwnedRecipe(userId, recipeId) is null)
+        {
+            return Fail("recipe_not_found", "Рецепт не знайдено.");
+        }
+
+        if (_storage.IsRecipeUsedInSchedule(recipeId))
+        {
+            return Fail(
+                "recipe_in_use",
+                "Рецепт використовується в розкладі");
+        }
+
+        if (!_storage.DeleteRecipe(userId, recipeId))
+        {
+            // Стан змінився між перевірками (інший запит).
+            return _storage.FindOwnedRecipe(userId, recipeId) is null
+                ? Fail("recipe_not_found", "Рецепт не знайдено.")
+                : Fail("recipe_in_use", "Рецепт використовується в розкладі");
+        }
+
+        return new RecipeResult(true, null, "Рецепт видалено.", null);
+    }
+
     // Для розкладу меню (UC-05): рецепт, який належить користувачу.
     public Recipe? FindOwned(Guid userId, Guid recipeId)
     {
