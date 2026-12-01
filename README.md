@@ -33,7 +33,7 @@
 |-|-|
 |Сервер|C#, ASP.NET Core (.NET 9), мінімальний API (`MapGet` / `MapPost`)|
 |Клієнт|HTML-сторінки та JavaScript (`fetch`) у папці `wwwroot`; сервер сам віддає їх у браузер|
-|Дані|колекції `List<T>` / `Dictionary` у пам'яті сервера, спільний доступ захищено `lock`|
+|Дані|SQLite через Entity Framework Core (`AppDbContext`, сховище `SqliteStorage`); дані зберігаються після перезапуску сервера|
 |Автентифікація|cookie-автентифікація ASP.NET Core, паролі зберігаються як хеш|
 |Тести|xUnit, `Microsoft.AspNetCore.Mvc.Testing`|
 |CI|GitHub Actions: складання та запуск тестів для кожного PR|
@@ -152,4 +152,4 @@ tests/EnergyAccounting.Tests/   автоматичні тести xUnit
 docs/                           вимоги, сценарії, проєкт, матриця простежуваності
 docs/models/sequences/          діаграми послідовності фактичної реалізації (Mermaid)
 model/                          діаграми діяльності, діаграма класів, діаграма варіантів використання
-```
+```
