@@ -261,7 +261,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Delete_WithoutLogin_Returns401()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
 
         var response = await client.DeleteAsync(
@@ -273,7 +273,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Delete_OwnRecipeNotInSchedule_Returns204AndRemovesIt()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "delete-ok@example.com");
         var id = await CreateRecipe(client, "Салат");
@@ -289,7 +289,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Delete_RecipeInSchedule_Returns409AndKeepsData()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "delete-in-use@example.com");
         var id = await CreateRecipe(client, "Омлет");
@@ -316,7 +316,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Delete_UnknownId_Returns404()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var client = CreateClient(factory);
         await Login(client, "delete-unknown@example.com");
         await CreateRecipe(client, "Борщ");
@@ -337,7 +337,7 @@ public class RecipeEndpointsTests
     [Fact]
     public async Task Delete_ForeignRecipe_Returns404AndKeepsOwnersData()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TestAppFactory();
         using var owner = CreateClient(factory);
         using var other = CreateClient(factory);
         await Login(owner, "delete-owner@example.com");
