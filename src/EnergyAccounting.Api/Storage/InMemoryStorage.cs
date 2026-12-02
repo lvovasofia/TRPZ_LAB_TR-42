@@ -10,6 +10,7 @@ public class InMemoryStorage : IStorage
 
     private readonly object _lock = new();
 
+    // Users
 
     public User? FindUserByEmail(string email)
     {
@@ -53,6 +54,8 @@ public class InMemoryStorage : IStorage
             return true;
         }
     }
+
+    // Recipes
 
     public bool RecipeNameExists(Guid userId, string name)
     {
@@ -99,6 +102,7 @@ public class InMemoryStorage : IStorage
         }
     }
 
+    // Schedule
 
     public IReadOnlyList<ScheduleEntry> GetScheduleEntries(Guid userId)
     {
@@ -163,6 +167,7 @@ public class InMemoryStorage : IStorage
         }
     }
 
+    // Recipe deletion
 
     public bool IsRecipeUsedInSchedule(Guid recipeId)
     {
