@@ -259,4 +259,111 @@ public class RecipeServiceTests
         Assert.Equal("recipe_not_found", other.Code);
         Assert.Single(service.GetAll(UserB));
     }
+
+    private static List<IngredientRequest> CheeseOmelet() =>
+        new()
+        {
+            new IngredientRequest("Яйця", 3m, "шт"),
+            new IngredientRequest("Сир", 50m, "г")
+        };
+
+    [Fact]
+    public void Update_ValidData_ChangesNameAndIngredients()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        var recipe = service.Create(UserA, "Омлет", Ingredients()).Recipe!;
+
+        var result = service.Update(
+            UserA, recipe.Id, "Омлет з сиром", CheeseOmelet());
+
+        Assert.True(result.Success);
+        Assert.Equal("Омлет з сиром", result.Recipe!.Name);
+
+        var saved = Assert.Single(service.GetAll(UserA));
+        Assert.Equal(recipe.Id, saved.Id);
+        Assert.Equal("Омлет з сиром", saved.Name);
+        Assert.Equal(2, saved.Ingredients.Count);
+        Assert.Equal("Сир", saved.Ingredients[1].Name);
+        Assert.Equal(50m, saved.Ingredients[1].Quantity);
+    }
+
+    [Fact]
+    public void Update_SameNameOnlyIngredientsChanged_IsAccepted()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        var recipe = service.Create(UserA, "Салат", Ingredients()).Recipe!;
+
+        var result = service.Update(
+            UserA, recipe.Id, "Салат", CheeseOmelet());
+
+        Assert.True(result.Success);
+        var saved = Assert.Single(service.GetAll(UserA));
+        Assert.Equal("Салат", saved.Name);
+        Assert.Equal("Яйця", saved.Ingredients[0].Name);
+    }
+
+    [Fact]
+    public void Update_NameTakenByAnotherRecipe_IsRejectedAndDataUnchanged()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        service.Create(UserA, "Салат", Ingredients());
+        var omelet = service.Create(UserA, "Омлет", Ingredients()).Recipe!;
+
+        var result = service.Update(
+            UserA, omelet.Id, "салат", CheeseOmelet());
+
+        Assert.False(result.Success);
+        Assert.Equal("name_taken", result.Code);
+
+        var saved = service.GetAll(UserA).Single(r => r.Id == omelet.Id);
+        Assert.Equal("Омлет", saved.Name);
+        Assert.Equal("Борошно", saved.Ingredients[0].Name);
+    }
+
+    [Fact]
+    public void Update_InvalidData_IsRejectedAndDataUnchanged()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        var recipe = service.Create(UserA, "Омлет", Ingredients()).Recipe!;
+
+        var emptyName = service.Update(
+            UserA, recipe.Id, "  ", CheeseOmelet());
+        var zeroQuantity = service.Update(
+            UserA,
+            recipe.Id,
+            "Омлет з сиром",
+            new List<IngredientRequest>
+            {
+                new IngredientRequest("Яйця", 0m, "шт")
+            });
+        var noIngredients = service.Update(
+            UserA, recipe.Id, "Омлет з сиром", new List<IngredientRequest>());
+
+        Assert.Equal("name_empty", emptyName.Code);
+        Assert.Equal("invalid_ingredient", zeroQuantity.Code);
+        Assert.Equal("no_ingredients", noIngredients.Code);
+
+        var saved = Assert.Single(service.GetAll(UserA));
+        Assert.Equal("Омлет", saved.Name);
+        Assert.Equal(2, saved.Ingredients.Count);
+        Assert.Equal("Борошно", saved.Ingredients[0].Name);
+    }
+
+    [Fact]
+    public void Update_MissingOrForeignRecipe_ReturnsNotFoundAndDataUnchanged()
+    {
+        var service = new RecipeService(new InMemoryStorage());
+        var foreign = service.Create(UserB, "Борщ", Ingredients()).Recipe!;
+
+        var missing = service.Update(
+            UserA, Guid.NewGuid(), "Омлет", CheeseOmelet());
+        var other = service.Update(
+            UserA, foreign.Id, "Омлет", CheeseOmelet());
+
+        Assert.Equal("recipe_not_found", missing.Code);
+        Assert.Equal("recipe_not_found", other.Code);
+
+        var saved = Assert.Single(service.GetAll(UserB));
+        Assert.Equal("Борщ", saved.Name);
+    }
 }

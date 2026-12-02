@@ -55,6 +55,20 @@ public class SqliteStorage(AppDbContext db) : IStorage
                 existing, name, StringComparison.OrdinalIgnoreCase));
     }
 
+    public bool RecipeNameExists(
+        Guid userId, string name, Guid exceptRecipeId)
+    {
+        // Порівняння в C#, як і в RecipeNameExists вище (кирилиця).
+        return db.Recipes
+            .AsNoTracking()
+            .Where(recipe =>
+                recipe.OwnerId == userId && recipe.Id != exceptRecipeId)
+            .Select(recipe => recipe.Name)
+            .AsEnumerable()
+            .Any(existing => string.Equals(
+                existing, name, StringComparison.OrdinalIgnoreCase));
+    }
+
     public bool TryAddRecipe(Recipe recipe)
     {
         if (RecipeNameExists(recipe.OwnerId, recipe.Name))
@@ -160,6 +174,31 @@ public class SqliteStorage(AppDbContext db) : IStorage
         }
 
         db.ScheduleEntries.Remove(entry);
+        return TrySave();
+    }
+
+    // ---------- Редагування рецепта (S2, A2) ----------
+
+    public bool UpdateRecipe(
+        Guid userId,
+        Guid recipeId,
+        string name,
+        IReadOnlyList<Ingredient> ingredients)
+    {
+        // Рецепт читаємо з відстеженням і разом зі складом: Update змінює
+        // назву, видаляє старі інгредієнти й додає нові. Усе це
+        // записується одним SaveChanges, тобто в одній транзакції:
+        // або зберігається все, або нічого.
+        var recipe = db.Recipes
+            .Include(r => r.Ingredients)
+            .FirstOrDefault(r => r.Id == recipeId && r.OwnerId == userId);
+
+        if (recipe is null || RecipeNameExists(userId, name, recipeId))
+        {
+            return false;
+        }
+
+        recipe.Update(name, ingredients);
         return TrySave();
     }
 

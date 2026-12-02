@@ -12,6 +12,11 @@ public interface IStorage
 
     // Recipes
     bool RecipeNameExists(Guid userId, string name);
+
+    // Те саме, але рецепт exceptRecipeId не враховується
+    // (редагування: власна назва не вважається зайнятою).
+    bool RecipeNameExists(Guid userId, string name, Guid exceptRecipeId);
+
     bool TryAddRecipe(Recipe recipe);
     IReadOnlyList<Recipe> GetRecipes(Guid userId);
     Recipe? FindOwnedRecipe(Guid userId, Guid recipeId);
@@ -27,6 +32,14 @@ public interface IStorage
         out ScheduleEntry? entry);
 
     bool RemoveScheduleEntry(Guid userId, DayOfWeek day, MealType meal);
+
+    // Recipe editing: нова назва й повна заміна складу за одне збереження.
+    // false — рецепта немає, він чужий, назва зайнята або збереження не вдалося.
+    bool UpdateRecipe(
+        Guid userId,
+        Guid recipeId,
+        string name,
+        IReadOnlyList<Ingredient> ingredients);
 
     // Recipe deletion
     bool IsRecipeUsedInSchedule(Guid recipeId);

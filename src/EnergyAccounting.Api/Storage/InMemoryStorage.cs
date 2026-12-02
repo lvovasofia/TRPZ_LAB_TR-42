@@ -68,6 +68,19 @@ public class InMemoryStorage : IStorage
         }
     }
 
+    public bool RecipeNameExists(
+        Guid userId, string name, Guid exceptRecipeId)
+    {
+        lock (_lock)
+        {
+            return _recipes.Any(recipe =>
+                recipe.OwnerId == userId &&
+                recipe.Id != exceptRecipeId &&
+                string.Equals(recipe.Name, name,
+                    StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     public bool TryAddRecipe(Recipe recipe)
     {
         lock (_lock)
@@ -164,6 +177,30 @@ public class InMemoryStorage : IStorage
         {
             return _schedules.TryGetValue(userId, out var schedule)
                 && schedule.RemoveEntry(day, meal);
+        }
+    }
+
+    // Recipe editing
+
+    public bool UpdateRecipe(
+        Guid userId,
+        Guid recipeId,
+        string name,
+        IReadOnlyList<Ingredient> ingredients)
+    {
+        lock (_lock)
+        {
+            var recipe = FindOwnedRecipe(userId, recipeId);
+
+            if (recipe is null ||
+                RecipeNameExists(userId, name, recipeId))
+            {
+                return false;
+            }
+
+            // Змінюємо той самий об'єкт: на нього посилається розклад.
+            recipe.Update(name, ingredients);
+            return true;
         }
     }
 

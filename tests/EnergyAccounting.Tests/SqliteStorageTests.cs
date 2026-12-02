@@ -235,4 +235,93 @@ public sealed class SqliteStorageTests : IDisposable
             File.Delete(path);
         }
     }
+
+    // ---------- Редагування рецепта (S2, A2) ----------
+
+    private static List<Ingredient> CheeseOmeletIngredients() =>
+        new()
+        {
+            new() { Name = "Яйця", Quantity = 3m, Unit = "шт" },
+            new() { Name = "Сир", Quantity = 50m, Unit = "г" },
+            new() { Name = "Сіль", Quantity = 1m, Unit = "г" }
+        };
+
+    [Fact]
+    public void UpdateRecipe_ReplacesNameAndIngredients()
+    {
+        var recipe = AddRecipe("Омлет");
+
+        using (var db = NewContext())
+        {
+            Assert.True(new SqliteStorage(db).UpdateRecipe(
+                _userId, recipe.Id, "Омлет з сиром",
+                CheeseOmeletIngredients()));
+        }
+
+        // Новий контекст — читаємо те, що фактично збережено в базі.
+        using var check = NewContext();
+        var saved = new SqliteStorage(check)
+            .FindOwnedRecipe(_userId, recipe.Id)!;
+
+        Assert.Equal("Омлет з сиром", saved.Name);
+        Assert.Equal(
+            new[] { "Яйця", "Сир", "Сіль" },
+            saved.Ingredients.Select(i => i.Name).ToArray());
+    }
+
+    [Fact]
+    public void UpdateRecipe_NameTakenByAnotherRecipe_ReturnsFalseAndKeepsData()
+    {
+        AddRecipe("Борщ");
+        var omelet = AddRecipe("Омлет");
+
+        using (var db = NewContext())
+        {
+            Assert.False(new SqliteStorage(db).UpdateRecipe(
+                _userId, omelet.Id, "борщ", CheeseOmeletIngredients()));
+        }
+
+        using var check = NewContext();
+        var saved = new SqliteStorage(check)
+            .FindOwnedRecipe(_userId, omelet.Id)!;
+
+        Assert.Equal("Омлет", saved.Name);
+        Assert.Equal(2, saved.Ingredients.Count);
+    }
+
+    [Fact]
+    public void UpdateRecipe_WhenSavingIngredientsFails_KeepsOldNameAndIngredients()
+    {
+        var recipe = AddRecipe("Омлет");
+
+        // Контрольована відмова: база забороняє вставляти інгредієнти.
+        using (var db = NewContext())
+        {
+            db.Database.ExecuteSqlRaw(
+                "CREATE TRIGGER test_reject_ingredient " +
+                "BEFORE INSERT ON Ingredients " +
+                "BEGIN SELECT RAISE(ABORT, 'controlled failure'); END;");
+        }
+
+        bool updated;
+
+        using (var db = NewContext())
+        {
+            updated = new SqliteStorage(db).UpdateRecipe(
+                _userId, recipe.Id, "Омлет з сиром",
+                CheeseOmeletIngredients());
+        }
+
+        Assert.False(updated);
+
+        // Нове підключення: нова назва не збереглася, старий склад на місці.
+        using var check = NewContext();
+        var saved = new SqliteStorage(check)
+            .FindOwnedRecipe(_userId, recipe.Id)!;
+
+        Assert.Equal("Омлет", saved.Name);
+        Assert.Equal(
+            new[] { "Яйця", "Молоко" },
+            saved.Ingredients.Select(i => i.Name).ToArray());
+    }
 }

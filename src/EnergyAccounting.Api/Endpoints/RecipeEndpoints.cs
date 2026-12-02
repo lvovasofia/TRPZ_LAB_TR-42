@@ -73,6 +73,60 @@ public static class RecipeEndpoints
         })
         .RequireAuthorization();
 
+        // Редагування рецепта: 200 / 400 / 404 / 409.
+        // Тіло запиту таке саме, як у POST /api/recipes.
+        app.MapPut("/api/recipes/{id:guid}",
+            async Task<IResult> (
+                Guid id, HttpContext context, RecipeService recipes) =>
+        {
+            if (!TryGetUserId(context.User, out var userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            CreateRecipeRequest? request;
+
+            try
+            {
+                request = await context.Request
+                    .ReadFromJsonAsync<CreateRecipeRequest>();
+            }
+            catch (Exception ex) when (
+                ex is JsonException ||
+                ex is InvalidOperationException ||
+                ex is BadHttpRequestException)
+            {
+                return Error(
+                    400,
+                    "invalid_request",
+                    "Некоректні дані рецепта. Перевірте назву та кількість інгредієнтів.");
+            }
+
+            if (request is null)
+            {
+                return Error(400, "invalid_request", "Порожній запит.");
+            }
+
+            var result = recipes.Update(
+                userId, id, request.Name, request.Ingredients);
+
+            if (result.Success)
+            {
+                return Results.Ok(result.Recipe);
+            }
+
+            var status = result.Code switch
+            {
+                "recipe_not_found" => 404,
+                "name_taken" => 409,
+                "save_failed" => 500,
+                _ => 400
+            };
+
+            return Error(status, result.Code!, result.Message);
+        })
+        .RequireAuthorization();
+
         // Видалення рецепта: 204 / 409 recipe_in_use / 404.
         app.MapDelete("/api/recipes/{id:guid}",
             (Guid id, HttpContext context, RecipeService recipes) =>
