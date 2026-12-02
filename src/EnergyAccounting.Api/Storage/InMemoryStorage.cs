@@ -1,4 +1,3 @@
-
 using EnergyAccounting.Api.Models;
 
 namespace EnergyAccounting.Api.Storage;
@@ -11,7 +10,6 @@ public class InMemoryStorage : IStorage
 
     private readonly object _lock = new();
 
-    // Users
 
     public User? FindUserByEmail(string email)
     {
@@ -55,8 +53,6 @@ public class InMemoryStorage : IStorage
             return true;
         }
     }
-
-    // Recipes
 
     public bool RecipeNameExists(Guid userId, string name)
     {
@@ -103,7 +99,6 @@ public class InMemoryStorage : IStorage
         }
     }
 
-    // Schedule
 
     public IReadOnlyList<ScheduleEntry> GetScheduleEntries(Guid userId)
     {
@@ -159,7 +154,15 @@ public class InMemoryStorage : IStorage
         }
     }
 
-    // Recipe deletion
+    public bool RemoveScheduleEntry(Guid userId, DayOfWeek day, MealType meal)
+    {
+        lock (_lock)
+        {
+            return _schedules.TryGetValue(userId, out var schedule)
+                && schedule.RemoveEntry(day, meal);
+        }
+    }
+
 
     public bool IsRecipeUsedInSchedule(Guid recipeId)
     {

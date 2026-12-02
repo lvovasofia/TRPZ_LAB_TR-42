@@ -105,6 +105,18 @@
             color: #a3b0a5;
         }
 
+        td .remove-button {
+            width: auto;
+            margin-left: 8px;
+            padding: 4px 10px;
+            font-size: 13px;
+            background: #c0392b;
+        }
+
+            td .remove-button:hover {
+                background: #a93226;
+            }
+
         #message {
             margin-top: 16px;
             text-align: center;
@@ -156,6 +168,7 @@
         <!-- FR-10: перегляд розкладу -->
         <div class="card">
             <h2>Мій тиждень</h2>
+            <!-- S2, B1: кнопка «Прибрати» поруч зі стравою -->
             <div id="scheduleTable"></div>
         </div>
     </div>
@@ -262,7 +275,17 @@
                         e.day === day.value && e.meal === meal.value);
 
                     if (entry) {
-                        cell.textContent = entry.recipeName;
+                        const name = document.createElement("span");
+                        name.textContent = entry.recipeName;
+                        cell.appendChild(name);
+
+                        const removeButton = document.createElement("button");
+                        removeButton.type = "button";
+                        removeButton.className = "remove-button";
+                        removeButton.textContent = "Прибрати";
+                        removeButton.addEventListener("click", () =>
+                            removeEntry(entry, day.label, meal.label, removeButton));
+                        cell.appendChild(removeButton);
                     } else {
                         cell.textContent = "—";
                         cell.className = "empty";
@@ -292,6 +315,46 @@
                 renderSchedule(await response.json());
             } catch (error) {
                 table.textContent = "Не вдалося отримати розклад.";
+            }
+        }
+
+        async function removeEntry(entry, dayLabel, mealLabel, button) {
+            const question =
+                `Прибрати «${entry.recipeName}» (${dayLabel}, ${mealLabel}) з розкладу?`;
+
+            if (!confirm(question)) {
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch(
+                    `/api/schedule/${encodeURIComponent(entry.day)}/${encodeURIComponent(entry.meal)}`,
+                    {
+                        method: "DELETE",
+                        credentials: "same-origin"
+                    });
+
+                if (response.status === 401) {
+                    showMessage("Спочатку увійдіть у систему.", true);
+                    return;
+                }
+
+                if (response.status === 204) {
+                    showMessage("Запис прибрано з розкладу.", false);
+                    await loadSchedule();
+                    return;
+                }
+
+                const data = await response.json();
+                showMessage(data.message || "Не вдалося прибрати запис.", true);
+
+                await loadSchedule();
+            } catch (error) {
+                showMessage("Не вдалося отримати відповідь сервера.", true);
+            } finally {
+                button.disabled = false;
             }
         }
 

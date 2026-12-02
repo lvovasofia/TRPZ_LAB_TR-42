@@ -48,9 +48,9 @@ public static class ScheduleEndpoints
 
                 var status = result.Code switch
                 {
-                    "slot_taken" => 409,        
-                    "recipe_not_found" => 404,  
-                    _ => 400                    
+                    "slot_taken" => 409,
+                    "recipe_not_found" => 404,
+                    _ => 400
                 };
 
                 return Error(status, result.Code!, result.Message);
@@ -66,6 +66,31 @@ public static class ScheduleEndpoints
                 }
 
                 return Results.Ok(schedule.GetForUser(userId));
+            })
+        .RequireAuthorization();
+
+        app.MapDelete("/api/schedule/{day}/{meal}",
+            (string day, string meal, HttpContext context, ScheduleService schedule) =>
+            {
+                if (!TryGetUserId(context.User, out var userId))
+                {
+                    return Results.Unauthorized();
+                }
+
+                var result = schedule.Remove(userId, day, meal);
+
+                if (result.Success)
+                {
+                    return Results.NoContent();
+                }
+
+                var status = result.Code switch
+                {
+                    "entry_not_found" => 404,
+                    _ => 400
+                };
+
+                return Error(status, result.Code!, result.Message);
             })
         .RequireAuthorization();
     }

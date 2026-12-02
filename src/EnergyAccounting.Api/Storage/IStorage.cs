@@ -1,4 +1,3 @@
-
 using EnergyAccounting.Api.Models;
 
 namespace EnergyAccounting.Api.Storage;
@@ -27,7 +26,8 @@ public interface IStorage
         Guid recipeId,
         out ScheduleEntry? entry);
 
-    // Recipe deletion
+    bool RemoveScheduleEntry(Guid userId, DayOfWeek day, MealType meal);
+
     bool IsRecipeUsedInSchedule(Guid recipeId);
     bool DeleteRecipe(Guid userId, Guid recipeId);
 }

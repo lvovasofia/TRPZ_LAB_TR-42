@@ -19,4 +19,7 @@ public class WeeklySchedule
             RecipeId = recipe.Id,
             Recipe = recipe
         });
+
+    public bool RemoveEntry(DayOfWeek day, MealType meal) =>
+        _entries.RemoveAll(e => e.Day == day && e.Meal == meal) > 0;
 }
