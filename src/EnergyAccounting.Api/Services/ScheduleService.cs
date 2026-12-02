@@ -1,5 +1,4 @@
-﻿
-using EnergyAccounting.Api.Contracts;
+﻿using EnergyAccounting.Api.Contracts;
 using EnergyAccounting.Api.Models;
 using EnergyAccounting.Api.Storage;
 
@@ -54,6 +53,32 @@ public class ScheduleService(IStorage storage) : IShoppingIngredientSource
             null,
             "Запис додано до розкладу.",
             ToDto(entry!));
+    }
+
+    public ScheduleResult Remove(Guid userId, string? dayText, string? mealText)
+    {
+        if (!TryParseName(dayText, out DayOfWeek day))
+        {
+            return Fail("invalid_day", "Оберіть коректний день тижня.");
+        }
+
+        if (!TryParseName(mealText, out MealType meal))
+        {
+            return Fail("invalid_meal", "Оберіть коректний прийом їжі.");
+        }
+
+        if (!storage.RemoveScheduleEntry(userId, day, meal))
+        {
+            return Fail(
+                "entry_not_found",
+                "У цьому слоті розкладу немає запису.");
+        }
+
+        return new ScheduleResult(
+            true,
+            null,
+            "Запис прибрано з розкладу.",
+            null);
     }
 
     public IReadOnlyList<ScheduleEntryDto> GetForUser(Guid userId)
