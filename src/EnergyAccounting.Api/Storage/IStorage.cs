@@ -28,6 +28,7 @@ public interface IStorage
 
     bool RemoveScheduleEntry(Guid userId, DayOfWeek day, MealType meal);
 
+    // Recipe deletion
     bool IsRecipeUsedInSchedule(Guid recipeId);
     bool DeleteRecipe(Guid userId, Guid recipeId);
 }

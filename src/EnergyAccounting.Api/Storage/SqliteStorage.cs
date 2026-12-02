@@ -4,12 +4,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EnergyAccounting.Api.Storage;
 
-
+// T4 (#20): реалізація контракту IStorage для бази SQLite.
+// Контекст AppDbContext надходить через конструктор (DI), реєстрація Scoped:
+// на кожен HTTP-запит — свій контекст. Читання — AsNoTracking(),
+// зміни записуються в базу лише викликом SaveChanges().
 public class SqliteStorage(AppDbContext db) : IStorage
 {
+    // ---------- Користувачі ----------
 
     public User? FindUserByEmail(string email)
     {
+        // NOCASE: пошта порівнюється без урахування регістру, як у v1.0.
         return db.Users
             .AsNoTracking()
             .FirstOrDefault(user =>
@@ -34,9 +39,13 @@ public class SqliteStorage(AppDbContext db) : IStorage
         return TrySave();
     }
 
+    // ---------- Рецепти ----------
 
     public bool RecipeNameExists(Guid userId, string name)
     {
+        // SQLite не зводить кирилицю до одного регістру (lower('Б') = 'Б'),
+        // тому назви рецептів користувача порівнюються вже в C#:
+        // «Борщ» і «борщ» мають вважатися однаковими, як у v1.0.
         return db.Recipes
             .AsNoTracking()
             .Where(recipe => recipe.OwnerId == userId)
@@ -53,6 +62,8 @@ public class SqliteStorage(AppDbContext db) : IStorage
             return false;
         }
 
+        // Add позначає рецепт і його інгредієнти як нові (Added);
+        // INSERT виконується лише в SaveChanges.
         db.Recipes.Add(recipe);
         return TrySave();
     }
@@ -76,9 +87,12 @@ public class SqliteStorage(AppDbContext db) : IStorage
                 recipe.Id == recipeId && recipe.OwnerId == userId);
     }
 
+    // ---------- Розклад ----------
 
     public IReadOnlyList<ScheduleEntry> GetScheduleEntries(Guid userId)
     {
+        // Разом із рецептом та інгредієнтами — вони потрібні
+        // для відображення розкладу і для списку покупок.
         return db.ScheduleEntries
             .AsNoTracking()
             .Include(entry => entry.Recipe)
@@ -96,6 +110,8 @@ public class SqliteStorage(AppDbContext db) : IStorage
     {
         entry = null;
 
+        // Рецепт читаємо з відстеженням: тоді під час Add контекст
+        // не вважатиме його новим і не спробує вставити повторно.
         var recipe = db.Recipes
             .Include(r => r.Ingredients)
             .FirstOrDefault(r => r.Id == recipeId && r.OwnerId == userId);
@@ -133,7 +149,6 @@ public class SqliteStorage(AppDbContext db) : IStorage
         return true;
     }
 
-
     public bool RemoveScheduleEntry(Guid userId, DayOfWeek day, MealType meal)
     {
         var entry = db.ScheduleEntries.FirstOrDefault(e =>
@@ -147,6 +162,8 @@ public class SqliteStorage(AppDbContext db) : IStorage
         db.ScheduleEntries.Remove(entry);
         return TrySave();
     }
+
+    // ---------- Видалення рецепта (історія #15) ----------
 
     public bool IsRecipeUsedInSchedule(Guid recipeId)
     {
@@ -164,10 +181,18 @@ public class SqliteStorage(AppDbContext db) : IStorage
             return false;
         }
 
+        // Remove позначає рецепт як Deleted; інгредієнти видаляються
+        // разом із ним (CASCADE). DELETE виконується в SaveChanges.
         db.Recipes.Remove(recipe);
         return TrySave();
     }
 
+    // ---------- Збереження ----------
+
+    // Унікальні індекси (Users.Email; Recipes (OwnerId, Name);
+    // ScheduleEntries (UserId, Day, Meal)) та RESTRICT захищають дані,
+    // якщо два запити пройшли перевірку одночасно. Тоді база відхиляє
+    // зміну, а сховище повертає false, як і для звичайної відмови.
     private bool TrySave()
     {
         try
