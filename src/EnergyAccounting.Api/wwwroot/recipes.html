@@ -153,17 +153,40 @@
       #deleteMessage {
         margin-bottom: 12px;
       }
+      .recipe-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      button.edit-recipe {
+        width: auto;
+        background: #38754b;
+        padding: 8px 14px;
+        font-size: 14px;
+      }
+
+      button.edit-recipe:hover {
+        background: #2b603b;
+      }
+
+      #cancelButton {
+        margin: 8px 0 0;
+      }
+
+      #cancelButton[hidden] {
+        display: none;
+      }
     </style>
   </head>
 
   <body>
     <div class="container">
       <h1>Рецепти</h1>
-
-      <p class="subtitle">Створіть рецепт і перегляньте свій довідник</p>
+      <p class="subtitle">Створюйте, редагуйте та переглядайте свої рецепти</p>
 
       <div class="card">
-        <h2>Новий рецепт</h2>
+        <h2 id="formTitle">Новий рецепт</h2>
 
         <form id="recipeForm" novalidate>
           <label for="recipeName">Назва рецепта</label>
@@ -178,6 +201,10 @@
           </button>
 
           <button type="submit" id="saveButton">Зберегти рецепт</button>
+
+          <button type="button" id="cancelButton" class="secondary" hidden>
+            Скасувати
+          </button>
         </form>
 
         <div id="message" role="status"></div>
@@ -197,13 +224,18 @@
       const saveButton = document.getElementById("saveButton");
       const message = document.getElementById("message");
       const list = document.getElementById("recipeList");
+      const formTitle = document.getElementById("formTitle");
+      const cancelButton = document.getElementById("cancelButton");
+
+      let editingRecipeId = null;
+      let isDeleting = false;
 
       function showMessage(text, isError) {
         message.textContent = text;
         message.className = isError ? "error" : "success";
       }
 
-      function addRow() {
+      function addRow(ingredient = {}) {
         const row = document.createElement("div");
         row.className = "ingredient-row";
 
@@ -211,17 +243,20 @@
         name.type = "text";
         name.placeholder = "Назва";
         name.className = "ing-name";
+        name.value = ingredient.name ?? "";
 
         const quantity = document.createElement("input");
         quantity.type = "text";
         quantity.inputMode = "decimal";
         quantity.placeholder = "Кількість";
         quantity.className = "ing-quantity";
+        quantity.value = ingredient.quantity ?? "";
 
         const unit = document.createElement("input");
         unit.type = "text";
         unit.placeholder = "Одиниця";
         unit.className = "ing-unit";
+        unit.value = ingredient.unit ?? "";
 
         const remove = document.createElement("button");
         remove.type = "button";
@@ -257,6 +292,51 @@
           quantity: parseQuantity(row.querySelector(".ing-quantity").value),
           unit: row.querySelector(".ing-unit").value,
         }));
+      }
+
+      function startEditing(recipe) {
+        if (saveButton.disabled || isDeleting) {
+          return;
+        }
+
+        editingRecipeId = recipe.id;
+
+        formTitle.textContent = "Редагування рецепта";
+        saveButton.textContent = "Зберегти зміни";
+        cancelButton.hidden = false;
+
+        nameInput.value = recipe.name;
+
+        rows.replaceChildren();
+
+        for (const ingredient of recipe.ingredients) {
+          addRow(ingredient);
+        }
+
+        if (rows.children.length === 0) {
+          addRow();
+        }
+
+        showMessage("", false);
+
+        formTitle.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+
+        nameInput.focus({ preventScroll: true });
+      }
+
+      function resetForm() {
+        editingRecipeId = null;
+
+        formTitle.textContent = "Новий рецепт";
+        saveButton.textContent = "Зберегти рецепт";
+        cancelButton.hidden = true;
+
+        nameInput.value = "";
+        rows.replaceChildren();
+        addRow();
       }
 
       function renderRecipes(recipes) {
@@ -297,7 +377,21 @@
             deleteRecipe(recipe, deleteButton);
           });
 
-          header.append(title, deleteButton);
+          const editButton = document.createElement("button");
+          editButton.type = "button";
+          editButton.className = "edit-recipe";
+          editButton.textContent = "Редагувати";
+
+          editButton.addEventListener("click", () => {
+            startEditing(recipe);
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "recipe-actions";
+
+          actions.append(editButton, deleteButton);
+          header.append(title, actions);
+
           block.append(header, ul);
           list.appendChild(block);
         }
@@ -309,10 +403,22 @@
       }
 
       async function deleteRecipe(recipe, button) {
+        if (saveButton.disabled || isDeleting) {
+          return;
+        }
+
+        if (editingRecipeId === recipe.id) {
+          showDeleteMessage(
+            "Спочатку завершіть або скасуйте редагування рецепта.",
+            true,
+          );
+          return;
+        }
         if (!confirm(`Видалити рецепт «${recipe.name}»?`)) {
           return;
         }
 
+        isDeleting = true;
         button.disabled = true;
         showDeleteMessage("", false);
 
@@ -342,9 +448,11 @@
         } catch (error) {
           showDeleteMessage("Не вдалося отримати відповідь сервера.", true);
         } finally {
+          isDeleting = false;
           button.disabled = false;
         }
       }
+
       async function loadRecipes() {
         try {
           const response = await fetch("/api/recipes", {
@@ -365,18 +473,38 @@
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        saveButton.disabled = true;
+
+        if (saveButton.disabled || isDeleting) {
+          return;
+        }
+
+        const isEditing = editingRecipeId !== null;
+
+        const url = isEditing
+          ? `/api/recipes/${editingRecipeId}`
+          : "/api/recipes";
+
+        const method = isEditing ? "PUT" : "POST";
+
+        const payload = {
+          name: nameInput.value,
+          ingredients: collectIngredients(),
+        };
+
+        const controls = form.querySelectorAll("input, button");
+
+        controls.forEach((control) => {
+          control.disabled = true;
+        });
+
         showMessage("Збереження...", false);
 
         try {
-          const response = await fetch("/api/recipes", {
-            method: "POST",
+          const response = await fetch(url, {
+            method: method,
             credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: nameInput.value,
-              ingredients: collectIngredients(),
-            }),
+            body: JSON.stringify(payload),
           });
 
           if (response.status === 401) {
@@ -384,26 +512,51 @@
             return;
           }
 
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
 
           if (!response.ok) {
-            showMessage(data.message || "Не вдалося зберегти рецепт.", true);
+            const errorMessages = {
+              400: "Перевірте правильність введених даних.",
+              404: "Рецепт не знайдено.",
+              409: "Рецепт із такою назвою вже існує.",
+            };
+
+            showMessage(
+              data.message ||
+                errorMessages[response.status] ||
+                "Не вдалося зберегти рецепт.",
+              true,
+            );
+
             return;
           }
 
-          showMessage("Рецепт успішно створено.", false);
-          nameInput.value = "";
-          rows.replaceChildren();
-          addRow();
+          resetForm();
+
+          showMessage(
+            isEditing ? "Рецепт успішно оновлено." : "Рецепт успішно створено.",
+            false,
+          );
+
           await loadRecipes();
         } catch (error) {
           showMessage("Не вдалося отримати відповідь сервера.", true);
         } finally {
-          saveButton.disabled = false;
+          controls.forEach((control) => {
+            control.disabled = false;
+          });
         }
       });
 
-      addButton.addEventListener("click", addRow);
+      addButton.addEventListener("click", () => addRow());
+      cancelButton.addEventListener("click", () => {
+        if (saveButton.disabled) {
+          return;
+        }
+
+        resetForm();
+        showMessage("", false);
+      });
 
       addRow();
       loadRecipes();
