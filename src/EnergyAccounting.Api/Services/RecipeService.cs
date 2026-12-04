@@ -74,6 +74,71 @@ public class RecipeService
             .ToList();
     }
 
+    // Редагування рецепта (S2, A2): ті самі правила, що й при створенні.
+    // Порядок: рецепт існує і свій → назва → назва не зайнята
+    // іншим рецептом → склад → збереження.
+    public RecipeResult Update(
+        Guid userId,
+        Guid recipeId,
+        string? name,
+        IReadOnlyList<IngredientRequest>? ingredients)
+    {
+        if (_storage.FindOwnedRecipe(userId, recipeId) is null)
+        {
+            return Fail("recipe_not_found", "Рецепт не знайдено.");
+        }
+
+        var nameCheck = RecipeRules.ValidateName(name, out var recipeName);
+
+        if (!nameCheck.IsValid)
+        {
+            return Fail(nameCheck.Code!, nameCheck.Message!);
+        }
+
+        if (_storage.RecipeNameExists(userId, recipeName, recipeId))
+        {
+            return Fail(
+                "name_taken",
+                "Рецепт із такою назвою вже є у вашому довіднику.");
+        }
+
+        var ingredientsCheck = RecipeRules.ValidateIngredients(
+            ingredients, out var validated);
+
+        if (!ingredientsCheck.IsValid)
+        {
+            return Fail(ingredientsCheck.Code!, ingredientsCheck.Message!);
+        }
+
+        if (!_storage.UpdateRecipe(userId, recipeId, recipeName, validated))
+        {
+            // Стан міг змінитися між перевірками, або збереження не вдалося.
+            if (_storage.FindOwnedRecipe(userId, recipeId) is null)
+            {
+                return Fail("recipe_not_found", "Рецепт не знайдено.");
+            }
+
+            if (_storage.RecipeNameExists(userId, recipeName, recipeId))
+            {
+                return Fail(
+                    "name_taken",
+                    "Рецепт із такою назвою вже є у вашому довіднику.");
+            }
+
+            return Fail(
+                "save_failed",
+                "Не вдалося зберегти зміни. Рецепт не змінено.");
+        }
+
+        var updated = _storage.FindOwnedRecipe(userId, recipeId);
+
+        return new RecipeResult(
+            true,
+            null,
+            "Рецепт успішно оновлено.",
+            updated is null ? null : ToDto(updated));
+    }
+
     public RecipeResult Delete(Guid userId, Guid recipeId)
     {
         if (_storage.FindOwnedRecipe(userId, recipeId) is null)

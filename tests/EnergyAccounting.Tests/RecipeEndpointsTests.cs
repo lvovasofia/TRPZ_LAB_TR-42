@@ -351,4 +351,179 @@ public class RecipeEndpointsTests
         var list = await ReadJson(await owner.GetAsync("/api/recipes"));
         Assert.Equal(1, list.GetArrayLength());
     }
+
+    private static async Task<HttpResponseMessage> PutRecipe(
+        HttpClient client, Guid id, CreateRecipeRequest request)
+    {
+        return await client.PutAsJsonAsync($"/api/recipes/{id}", request);
+    }
+
+    private static CreateRecipeRequest CheeseOmelet(string name) =>
+        new(name, new List<IngredientRequest>
+        {
+            new IngredientRequest("Яйця", 3m, "шт"),
+            new IngredientRequest("Сир", 50m, "г")
+        });
+
+    [Fact]
+    public async Task Put_WithoutLogin_Returns401()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+
+        var response = await PutRecipe(
+            client, Guid.NewGuid(), CheeseOmelet("Омлет"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Put_ValidData_Returns200AndChangesRecipe()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "put-ok@example.com");
+        var id = await CreateRecipe(client, "Омлет");
+
+        var response = await PutRecipe(
+            client, id, CheeseOmelet("Омлет з сиром"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await ReadJson(response);
+        Assert.Equal(id, json.GetProperty("id").GetGuid());
+        Assert.Equal(
+            "Омлет з сиром", json.GetProperty("name").GetString());
+
+        var list = await ReadJson(await client.GetAsync("/api/recipes"));
+        Assert.Equal(1, list.GetArrayLength());
+        Assert.Equal(
+            "Омлет з сиром", list[0].GetProperty("name").GetString());
+        Assert.Equal(
+            "Сир",
+            list[0].GetProperty("ingredients")[1]
+                .GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public async Task Put_SameNameChangedIngredients_Returns200()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "put-same@example.com");
+        var id = await CreateRecipe(client, "Омлет");
+
+        var response = await PutRecipe(client, id, CheeseOmelet("Омлет"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Put_NameTaken_Returns409AndKeepsData()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "put-taken@example.com");
+        await CreateRecipe(client, "Салат");
+        var id = await CreateRecipe(client, "Омлет");
+
+        var response = await PutRecipe(client, id, CheeseOmelet("салат"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        var json = await ReadJson(response);
+        Assert.Equal("name_taken", json.GetProperty("code").GetString());
+
+        var list = await ReadJson(await client.GetAsync("/api/recipes"));
+        var names = list.EnumerateArray()
+            .Select(r => r.GetProperty("name").GetString())
+            .OrderBy(n => n)
+            .ToList();
+        Assert.Equal(new[] { "Омлет", "Салат" }, names);
+    }
+
+    [Fact]
+    public async Task Put_InvalidData_Returns400AndKeepsData()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "put-invalid@example.com");
+        var id = await CreateRecipe(client, "Омлет");
+
+        var emptyName = await PutRecipe(client, id, CheeseOmelet(""));
+        var zeroQuantity = await PutRecipe(
+            client,
+            id,
+            new CreateRecipeRequest(
+                "Омлет з сиром",
+                new List<IngredientRequest>
+                {
+                    new IngredientRequest("Яйця", 0m, "шт")
+                }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, emptyName.StatusCode);
+        Assert.Equal(
+            "name_empty",
+            (await ReadJson(emptyName)).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, zeroQuantity.StatusCode);
+        Assert.Equal(
+            "invalid_ingredient",
+            (await ReadJson(zeroQuantity)).GetProperty("code").GetString());
+
+        var list = await ReadJson(await client.GetAsync("/api/recipes"));
+        Assert.Equal("Омлет", list[0].GetProperty("name").GetString());
+        Assert.Equal(
+            2, list[0].GetProperty("ingredients").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Put_BrokenJson_Returns400()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "put-broken@example.com");
+        var id = await CreateRecipe(client, "Омлет");
+
+        var response = await client.PutAsync(
+            $"/api/recipes/{id}", Json("{ broken"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(
+            "invalid_request",
+            (await ReadJson(response)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Put_UnknownId_Returns404()
+    {
+        using var factory = new TestAppFactory();
+        using var client = CreateClient(factory);
+        await Login(client, "put-unknown@example.com");
+
+        var response = await PutRecipe(
+            client, Guid.NewGuid(), CheeseOmelet("Омлет"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            "recipe_not_found",
+            (await ReadJson(response)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Put_ForeignRecipe_Returns404AndKeepsOwnersData()
+    {
+        using var factory = new TestAppFactory();
+        using var owner = CreateClient(factory);
+        using var other = CreateClient(factory);
+        await Login(owner, "put-owner@example.com");
+        await Login(other, "put-other@example.com");
+        var id = await CreateRecipe(owner, "Борщ");
+
+        var response = await PutRecipe(other, id, CheeseOmelet("Омлет"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var list = await ReadJson(await owner.GetAsync("/api/recipes"));
+        Assert.Equal("Борщ", list[0].GetProperty("name").GetString());
+    }
 }
