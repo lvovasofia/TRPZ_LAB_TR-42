@@ -29,3 +29,16 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/client/package-lock.json
+
+      - name: Client tests
+        working-directory: tests/client
+        run: |
+          npm ci
+          npm test
