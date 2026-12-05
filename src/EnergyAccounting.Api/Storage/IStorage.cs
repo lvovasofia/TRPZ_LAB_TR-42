@@ -33,6 +33,11 @@ public interface IStorage
 
     bool RemoveScheduleEntry(Guid userId, DayOfWeek day, MealType meal);
 
+    // Очищення розкладу (S3): усі записи користувача за одне збереження.
+    // true — розклад порожній (також коли він був порожнім із самого початку),
+    // false — збереження не вдалося, розклад не змінено.
+    bool ClearSchedule(Guid userId);
+
     // Recipe editing: нова назва й повна заміна складу за одне збереження.
     // false — рецепта немає, він чужий, назва зайнята або збереження не вдалося.
     bool UpdateRecipe(
