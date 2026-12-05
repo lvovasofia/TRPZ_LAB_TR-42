@@ -1,0 +1,15 @@
+{
+  "name": "energyaccounting-client-tests",
+  "private": true,
+  "description": "S3-1: client characterization tests (wwwroot)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
