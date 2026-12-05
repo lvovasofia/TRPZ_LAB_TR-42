@@ -215,7 +215,7 @@
         <div id="recipeList"></div>
       </div>
     </div>
-
+    <script src="js/api.js"></script>
     <script>
       const form = document.getElementById("recipeForm");
       const nameInput = document.getElementById("recipeName");
@@ -423,10 +423,7 @@
         showDeleteMessage("", false);
 
         try {
-          const response = await fetch(`/api/recipes/${recipe.id}`, {
-            method: "DELETE",
-            credentials: "same-origin",
-          });
+          const response = await ApiClient.deleteRecipe(recipe.id);
 
           if (response.status === 204) {
             showDeleteMessage("Рецепт успішно видалено.", false);
@@ -455,10 +452,7 @@
 
       async function loadRecipes() {
         try {
-          const response = await fetch("/api/recipes", {
-            method: "GET",
-            credentials: "same-origin",
-          });
+          const response = await ApiClient.getRecipes();
 
           if (response.status === 401) {
             list.textContent = "Спочатку увійдіть у систему.";
@@ -480,12 +474,6 @@
 
         const isEditing = editingRecipeId !== null;
 
-        const url = isEditing
-          ? `/api/recipes/${editingRecipeId}`
-          : "/api/recipes";
-
-        const method = isEditing ? "PUT" : "POST";
-
         const payload = {
           name: nameInput.value,
           ingredients: collectIngredients(),
@@ -500,12 +488,9 @@
         showMessage("Збереження...", false);
 
         try {
-          const response = await fetch(url, {
-            method: method,
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
+          const response = isEditing
+            ? await ApiClient.updateRecipe(editingRecipeId, payload)
+            : await ApiClient.createRecipe(payload);
 
           if (response.status === 401) {
             showMessage("Спочатку увійдіть у систему.", true);

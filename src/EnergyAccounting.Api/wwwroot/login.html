@@ -159,100 +159,88 @@
         <div id="message" role="status"></div>
       </div>
     </div>
-
+    <script src="js/api.js"></script>
     <script>
-              let mode = "login";
+      let mode = "login";
 
-              function setMode(newMode) {
-                  mode = newMode;
+      function setMode(newMode) {
+        mode = newMode;
 
-                  const isLogin = mode === "login";
+        const isLogin = mode === "login";
 
-                  document.getElementById("formTitle").textContent =
-                      isLogin ? "Вхід у систему" : "Реєстрація";
+        document.getElementById("formTitle").textContent = isLogin
+          ? "Вхід у систему"
+          : "Реєстрація";
 
-                  document.getElementById("submitButton").textContent =
-                      isLogin ? "Увійти" : "Зареєструватися";
+        document.getElementById("submitButton").textContent = isLogin
+          ? "Увійти"
+          : "Зареєструватися";
 
-                  document.getElementById("loginTab")
-                      .classList.toggle("active", isLogin);
+        document.getElementById("loginTab").classList.toggle("active", isLogin);
 
-                  document.getElementById("registerTab")
-                      .classList.toggle("active", !isLogin);
+        document
+          .getElementById("registerTab")
+          .classList.toggle("active", !isLogin);
 
-                  document.getElementById("password").autocomplete =
-                      isLogin ? "current-password" : "new-password";
+        document.getElementById("password").autocomplete = isLogin
+          ? "current-password"
+          : "new-password";
 
-                  document.getElementById("message").textContent = "";
+        document.getElementById("message").textContent = "";
+      }
+
+      document
+        .getElementById("authForm")
+        .addEventListener("submit", async function (event) {
+          event.preventDefault();
+
+          const email = document.getElementById("email").value;
+
+          const password = document.getElementById("password").value;
+
+          const message = document.getElementById("message");
+
+          const button = document.getElementById("submitButton");
+
+          const requestMode = mode;
+          button.disabled = true;
+
+          try {
+            const response =
+              requestMode === "login"
+                ? await ApiClient.login(email, password)
+                : await ApiClient.register(email, password);
+
+            const data = await response.json();
+
+            message.textContent = data.message;
+            message.className = response.ok ? "success" : "error";
+
+            if (response.ok) {
+              document.getElementById("password").value = "";
+
+              if (requestMode === "login") {
+                window.location.replace("/recipes.html");
+                return;
               }
 
-              document.getElementById("authForm")
-                  .addEventListener("submit", async function (event) {
-                      event.preventDefault();
+              if (requestMode === "register") {
+                setMode("login");
 
-                      const email =
-                          document.getElementById("email").value;
-
-                      const password =
-                          document.getElementById("password").value;
-
-                      const message =
-                          document.getElementById("message");
-
-                      const button =
-                          document.getElementById("submitButton");
-
-                      const requestMode = mode;
-                      button.disabled = true;
-
-                      try {
-                          const response = await fetch(
-                              `/api/auth/${requestMode}`,
-                              {
-                                  method: "POST",
-                                  headers: {
-                                      "Content-Type": "application/json"
-                                  },
-                                  credentials: "same-origin",
-                                  body: JSON.stringify({
-                                      email,
-                                      password
-                                  })
-                              }
-                          );
-
-                          const data = await response.json();
-
-                          message.textContent = data.message;
-                          message.className =
-                              response.ok ? "success" : "error";
-
-                      if (response.ok) {
-          document.getElementById("password").value = "";
-
-          if (requestMode === "login") {
-              window.location.replace("/recipes.html");
-              return;
-          }
-
-          if (requestMode === "register") {
-              setMode("login");
-
-              message.textContent =
+                message.textContent =
                   "Реєстрація успішна. Тепер увійдіть у систему.";
 
-              message.className = "success";
-          }
-      }
-                      } catch (error) {
-                          message.textContent =
-                              "Не вдалося отримати відповідь сервера.";
+                message.className = "success";
+              }
+            }
+          } catch (error) {
+            message.textContent = "Не вдалося отримати відповідь сервера.";
 
-                          message.className = "error";
-                      } finally {
-                          button.disabled = false;
-                      }
-                  });
+            message.className = "error";
+          } finally {
+            button.disabled = false;
+          }
+        });
     </script>
   </body>
 </html>
