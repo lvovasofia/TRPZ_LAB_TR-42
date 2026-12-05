@@ -22,4 +22,6 @@ public class WeeklySchedule
 
     public bool RemoveEntry(DayOfWeek day, MealType meal) =>
         _entries.RemoveAll(e => e.Day == day && e.Meal == meal) > 0;
+
+    public void Clear() => _entries.Clear();
 }

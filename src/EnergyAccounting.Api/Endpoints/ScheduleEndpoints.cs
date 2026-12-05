@@ -69,6 +69,32 @@ public static class ScheduleEndpoints
             })
         .RequireAuthorization();
 
+        // Очищення всього розкладу користувача: 204 / 401 / 500.
+        app.MapDelete("/api/schedule",
+            (HttpContext context, ScheduleService schedule) =>
+            {
+                if (!TryGetUserId(context.User, out var userId))
+                {
+                    return Results.Unauthorized();
+                }
+
+                var result = schedule.Clear(userId);
+
+                if (result.Success)
+                {
+                    return Results.NoContent();
+                }
+
+                var status = result.Code switch
+                {
+                    "save_failed" => 500,
+                    _ => 400
+                };
+
+                return Error(status, result.Code!, result.Message);
+            })
+        .RequireAuthorization();
+
         app.MapDelete("/api/schedule/{day}/{meal}",
             (string day, string meal, HttpContext context, ScheduleService schedule) =>
             {

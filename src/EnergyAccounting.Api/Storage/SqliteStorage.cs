@@ -177,6 +177,25 @@ public class SqliteStorage(AppDbContext db) : IStorage
         return TrySave();
     }
 
+    // ---------- Очищення розкладу (S3) ----------
+
+    public bool ClearSchedule(Guid userId)
+    {
+        var entries = db.ScheduleEntries
+            .Where(e => e.UserId == userId)
+            .ToList();
+
+        if (entries.Count == 0)
+        {
+            return true;
+        }
+
+        // Усі записи видаляються одним SaveChanges: або весь розклад
+        // очищено, або (при відмові бази) жоден запис не зник.
+        db.ScheduleEntries.RemoveRange(entries);
+        return TrySave();
+    }
+
     // ---------- Редагування рецепта (S2, A2) ----------
 
     public bool UpdateRecipe(

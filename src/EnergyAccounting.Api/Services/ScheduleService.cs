@@ -81,6 +81,22 @@ public class ScheduleService(IStorage storage) : IShoppingIngredientSource
             null);
     }
 
+    public ScheduleResult Clear(Guid userId)
+    {
+        if (!storage.ClearSchedule(userId))
+        {
+            return Fail(
+                "save_failed",
+                "Не вдалося очистити розклад. Розклад не змінено.");
+        }
+
+        return new ScheduleResult(
+            true,
+            null,
+            "Розклад очищено.",
+            null);
+    }
+
     public IReadOnlyList<ScheduleEntryDto> GetForUser(Guid userId)
     {
         return storage.GetScheduleEntries(userId)

@@ -180,6 +180,19 @@ public class InMemoryStorage : IStorage
         }
     }
 
+    public bool ClearSchedule(Guid userId)
+    {
+        lock (_lock)
+        {
+            if (_schedules.TryGetValue(userId, out var schedule))
+            {
+                schedule.Clear();
+            }
+
+            return true;
+        }
+    }
+
     // Recipe editing
 
     public bool UpdateRecipe(
