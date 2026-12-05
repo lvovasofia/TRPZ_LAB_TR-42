@@ -3,8 +3,6 @@ using EnergyAccounting.Api.Models;
 
 namespace EnergyAccounting.Api.Rules;
 
-// Результат перевірки предметного правила: або «дозволено»,
-// або код і текст відмови, які служба передає клієнту.
 public sealed record RuleResult(bool IsValid, string? Code, string? Message)
 {
     public static RuleResult Ok() => new(true, null, null);
