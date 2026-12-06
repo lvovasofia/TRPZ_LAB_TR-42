@@ -1,0 +1,2 @@
+timestamp,issue,task,from_status,to_status,assignee,wip,evidence
+2026-12-06T21:35+02:00,65,K1,Todo,In Progress,lvovasofia,1,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/65
