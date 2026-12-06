@@ -77,6 +77,13 @@ class ApiClient {
         );
     }
 
+    static async clearSchedule() {
+        return fetch("/api/schedule", {
+            method: "DELETE",
+            credentials: "same-origin"
+        });
+    }
+
     static async addScheduleEntry(day, meal, recipeId) {
         return fetch("/api/schedule", {
             method: "POST",

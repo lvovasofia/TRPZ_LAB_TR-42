@@ -117,6 +117,18 @@
         background: #a93226;
       }
 
+      .clear-button {
+        width: auto;
+        margin-bottom: 16px;
+        padding: 8px 16px;
+        font-size: 14px;
+        background: #c0392b;
+      }
+
+      .clear-button:hover {
+        background: #a93226;
+      }
+
       #message {
         margin-top: 16px;
         text-align: center;
@@ -166,6 +178,9 @@
       <div class="card">
         <h2>Мій тиждень</h2>
         <!-- S2, B1: кнопка «Прибрати» поруч зі стравою -->
+        <button type="button" id="clearButton" class="clear-button">
+          Очистити розклад
+        </button>
         <div id="scheduleTable"></div>
       </div>
     </div>
@@ -196,6 +211,7 @@
       const addButton = document.getElementById("addButton");
       const message = document.getElementById("message");
       const table = document.getElementById("scheduleTable");
+      const clearButton = document.getElementById("clearButton");
 
       function showMessage(text, isError) {
         message.textContent = text;
@@ -349,6 +365,43 @@
           button.disabled = false;
         }
       }
+
+      async function clearSchedule() {
+        const question =
+          "Очистити весь розклад? Усі страви буде прибрано з розкладу, рецепти в довіднику залишаться.";
+
+        if (!confirm(question)) {
+          return;
+        }
+
+        clearButton.disabled = true;
+
+        try {
+          const response = await ApiClient.clearSchedule();
+
+          if (response.status === 401) {
+            showMessage("Спочатку увійдіть у систему.", true);
+            return;
+          }
+
+          if (response.status === 204) {
+            showMessage("Розклад очищено.", false);
+            await loadSchedule();
+            return;
+          }
+
+          const data = await response.json();
+          showMessage(data.message || "Не вдалося очистити розклад.", true);
+
+          await loadSchedule();
+        } catch (error) {
+          showMessage("Не вдалося отримати відповідь сервера.", true);
+        } finally {
+          clearButton.disabled = false;
+        }
+      }
+
+      clearButton.addEventListener("click", clearSchedule);
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
