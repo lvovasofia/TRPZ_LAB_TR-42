@@ -49,6 +49,7 @@ classDiagram
         +addScheduleEntry(day, meal, recipeId)$
         +deleteScheduleEntry(day, meal)$
         +getShoppingList()$
+        +clearSchedule()$
         -authRequest(mode, email, password)$
         -saveRecipe(url, method, payload)$
     }
@@ -59,7 +60,7 @@ classDiagram
 
     LoginPage ..> ApiClient : login / register
     RecipesPage ..> ApiClient : get / create / update / deleteRecipe
-    SchedulePage ..> ApiClient : getRecipes, getSchedule, add / deleteScheduleEntry
+    SchedulePage ..> ApiClient : getRecipes, getSchedule, add / deleteScheduleEntry, clearSchedule
     ShoppingPage ..> ApiClient : getShoppingList
     ApiClient ..> fetch : надсилає HTTP-запити
 ```
