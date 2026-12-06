@@ -210,3 +210,113 @@ test("прибирання: «Скасувати» в підтвердженні
     assert.equal(cell(page, "Понеділок", 0).querySelector("span").textContent, "Омлет");
     page.close();
 });
+
+const CLEAR_QUESTION =
+    "Очистити весь розклад? Усі страви буде прибрано з розкладу, рецепти в довіднику залишаться.";
+
+test("очищення: підтвердження, DELETE /api/schedule → 204, таблиця порожня", async () => {
+    const page = await openPage("schedule.html", {
+        routes: {
+            "GET /api/recipes": reply(200, recipes),
+            "GET /api/schedule": [reply(200, [mondayBreakfast]), reply(200, [])],
+            "DELETE /api/schedule": reply(204),
+        },
+    });
+    page.take();
+
+    await click(buttonByText(page.document, "Очистити розклад"));
+
+    assert.deepEqual(page.confirms, [CLEAR_QUESTION]);
+    const [del, reload] = page.take();
+    assert.equal(del.method, "DELETE");
+    assert.equal(del.path, "/api/schedule");
+    assert.equal(del.credentials, "same-origin");
+    assert.equal(del.body, undefined);
+    assert.equal(reload.method, "GET");
+    assert.equal(reload.path, "/api/schedule");
+
+    assert.equal(page.$("#message").textContent, "Розклад очищено.");
+    assert.equal(page.$("#message").className, "success");
+    assert.equal(cell(page, "Понеділок", 0).textContent, "—");
+    page.close();
+});
+
+test("очищення: розклад уже порожній — 204, помилки немає", async () => {
+    const page = await openPage("schedule.html", {
+        routes: {
+            "GET /api/recipes": reply(200, recipes),
+            "GET /api/schedule": reply(200, []),
+            "DELETE /api/schedule": reply(204),
+        },
+    });
+    page.take();
+
+    await click(buttonByText(page.document, "Очистити розклад"));
+
+    assert.equal(page.take().length, 2);
+    assert.equal(page.$("#message").textContent, "Розклад очищено.");
+    assert.equal(page.$("#message").className, "success");
+    page.close();
+});
+
+test("очищення: «Скасувати» в підтвердженні — запиту немає", async () => {
+    const page = await openPage("schedule.html", {
+        routes: {
+            "GET /api/recipes": reply(200, recipes),
+            "GET /api/schedule": reply(200, [mondayBreakfast]),
+        },
+        confirmAnswer: false,
+    });
+    page.take();
+
+    await click(buttonByText(page.document, "Очистити розклад"));
+
+    assert.deepEqual(page.confirms, [CLEAR_QUESTION]);
+    assert.equal(page.take().length, 0);
+    assert.equal(cell(page, "Понеділок", 0).querySelector("span").textContent, "Омлет");
+    page.close();
+});
+
+test("очищення: без входу — 401", async () => {
+    const page = await openPage("schedule.html", {
+        routes: {
+            "GET /api/recipes": reply(200, recipes),
+            "GET /api/schedule": reply(200, [mondayBreakfast]),
+            "DELETE /api/schedule": reply(401),
+        },
+    });
+    page.take();
+
+    await click(buttonByText(page.document, "Очистити розклад"));
+
+    const calls = page.take();
+    assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), ["DELETE /api/schedule"]);
+    assert.equal(page.$("#message").textContent, "Спочатку увійдіть у систему.");
+    assert.equal(page.$("#message").className, "error");
+    page.close();
+});
+
+test("очищення: помилка збереження (500) — повідомлення сервера й оновлення таблиці", async () => {
+    const page = await openPage("schedule.html", {
+        routes: {
+            "GET /api/recipes": reply(200, recipes),
+            "GET /api/schedule": reply(200, [mondayBreakfast]),
+            "DELETE /api/schedule": reply(500, {
+                code: "save_failed",
+                message: "Не вдалося очистити розклад. Розклад не змінено.",
+            }),
+        },
+    });
+    page.take();
+
+    await click(buttonByText(page.document, "Очистити розклад"));
+
+    const calls = page.take();
+    assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`),
+        ["DELETE /api/schedule", "GET /api/schedule"]);
+    assert.equal(page.$("#message").textContent, "Не вдалося очистити розклад. Розклад не змінено.");
+    assert.equal(page.$("#message").className, "error");
+    assert.equal(cell(page, "Понеділок", 0).querySelector("span").textContent, "Омлет");
+    assert.equal(buttonByText(page.document, "Очистити розклад").disabled, false);
+    page.close();
+});
