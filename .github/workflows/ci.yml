@@ -27,8 +27,26 @@ jobs:
       - name: Build
         run: dotnet build --no-restore
 
+      # K7 (#71): тести сервера зі збором покриття (Coverlet) і звітом .trx.
+      # console;verbosity=normal виводить у журнал назву кожного тесту,
+      # тож видно, що регресійний тест RegisterEmailDomainTests виконується в CI.
       - name: Test
-        run: dotnet test --no-build
+        run: >
+          dotnet test --no-build
+          --collect:"XPlat Code Coverage"
+          --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+
+      # K7 (#71): зберегти звіт тестів і coverage.cobertura.xml як артефакт.
+      # if: always() — артефакт завантажується навіть тоді, коли тести впали.
+      - name: Upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-and-coverage
+          path: TestResults/
+          if-no-files-found: warn
 
       - name: Setup Node
         uses: actions/setup-node@v4
