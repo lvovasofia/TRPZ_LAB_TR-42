@@ -28,7 +28,8 @@ public class AuthService
         }
 
         if (!MailAddress.TryCreate(email, out var address) ||
-            address.Address != email)
+            address.Address != email ||
+            !HasValidDomain(address.Host))
         {
             return (false, "Некоректна електронна пошта.");
         }
@@ -83,6 +84,50 @@ public class AuthService
         }
 
         return (true, "Вхід успішний.", user.Id);
+    }
+
+    private static bool HasValidDomain(string host)
+    {
+        var labels = host.Split('.');
+
+        if (labels.Length < 2)
+        {
+            return false;
+        }
+
+        foreach (var label in labels)
+        {
+            if (label.Length == 0 || label.Length > 63 ||
+                label[0] == '-' || label[^1] == '-')
+            {
+                return false;
+            }
+
+            foreach (var c in label)
+            {
+                if (!char.IsLetterOrDigit(c) && c != '-')
+                {
+                    return false;
+                }
+            }
+        }
+
+        var topLevel = labels[^1];
+
+        if (topLevel.Length < 2)
+        {
+            return false;
+        }
+
+        foreach (var c in topLevel)
+        {
+            if (!char.IsLetter(c))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public int UserCount => _storage.UserCount;
