@@ -432,3 +432,5 @@ FodyWeavers.xsd
 *.db
 *.db-shm
 *.db-wal
+# SonarScanner temporary files
+.sonarqube/
