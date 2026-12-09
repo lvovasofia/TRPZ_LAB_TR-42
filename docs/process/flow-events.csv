@@ -1,2 +1,25 @@
-timestamp,issue,task,from_status,to_status,assignee,wip,evidence
-2026-12-06T21:35+02:00,65,K1,Todo,In Progress,lvovasofia,1,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/65
+час,картка,попередній стан,новий стан,відповідальний,доказ
+2026-12-06T21:23+02:00,K1 #65,,Todo,lvovasofia,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/65
+2026-12-06T21:26+02:00,K2 #66,,Todo,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/66
+2026-12-06T21:26+02:00,K3 #67,,Todo,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/67
+2026-12-06T21:28+02:00,K4 #68,,Todo,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/68
+2026-12-06T21:28+02:00,K5 #69,,Todo,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/69
+2026-12-06T21:29+02:00,K6 #70,,Todo,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/70
+2026-12-06T21:29+02:00,K7 #71,,Todo,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/71
+2026-12-06T21:30+02:00,K8 #72,,Todo,lvovasofia,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/72
+2026-12-06T21:35+02:00,K1 #65,Todo,In Progress,lvovasofia,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/65
+2026-12-06T21:48+02:00,K1 #65,In Progress,Review,lvovasofia,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/65
+2026-12-06T21:52+02:00,K1 #65,Review,Done,lvovasofia,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/65
+2026-12-06T22:07+02:00,K2 #66,Todo,In Progress,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/66
+2026-12-06T22:14+02:00,K2 #66,In Progress,Review,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/66
+2026-12-06T22:14+02:00,K3 #67,Todo,In Progress,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/67
+2026-12-07T19:45+02:00,K2 #66,Review,Done,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/66
+2026-12-07T20:52+02:00,K4 #68,Todo,In Progress,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/68
+2026-12-07T21:03+02:00,K3 #67,In Progress,Done,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/67
+2026-12-07T21:03+02:00,K4 #68,In Progress,Done,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/68
+2026-12-07T21:10+02:00,K5 #69,Todo,Done,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/69
+2026-12-07T21:11+02:00,K7 #71,Todo,In Progress,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/71
+2026-12-07T21:13+02:00,K8 #72,Todo,In Progress,lvovasofia,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/72
+2026-12-08T09:18+02:00,K7 #71,In Progress,Done,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/71
+2026-12-08T21:16+02:00,K6 #70,Todo,In Progress,Angelinashev,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/70
+2026-12-09T01:04+02:00,K6 #70,In Progress,Done,mirodmitry,https://github.com/lvovasofia/TRPZ_LAB_TR-42/issues/70
