@@ -1,0 +1,4 @@
+Label,# Samples,Average,Median,90% Line,95% Line,99% Line,Min,Max,Error %,Throughput,Received KB/sec,Sent KB/sec
+POST /api/auth/login,1,293,293,293,293,293,293,293,0.000%,3.41297,2.64,0.81
+GET /api/recipes,200,97,98,113,117,122,58,124,0.000%,9.66417,2090.32,5.59
+TOTAL,201,98,98,113,118,124,58,293,0.000%,9.57599,2060.98,5.52
