@@ -1,0 +1,45 @@
+@startuml
+' Діаграма компонентів для вимірюваної операції GET /api/recipes (ЛР9, Q2)
+skinparam dpi 150
+skinparam defaultFontSize 12
+skinparam componentStyle uml2
+skinparam nodesep 50
+skinparam ranksep 45
+left to right direction
+
+title Компоненти операції «Перегляд довідника рецептів» (GET /api/recipes)
+
+node "Браузер" {
+  component "recipes.html\n(сторінка довідника)" as Page
+  component "ApiClient\n(wwwroot/js/api.js)" as Api
+}
+
+node "Сервер ASP.NET Core (EnergyAccounting.Api)" {
+  component "Cookie-автентифікація\n(Program.cs, OnValidatePrincipal)" as Auth
+  component "AuthService" as AuthSvc
+  component "RecipeEndpoints" as Ep
+  component "RecipeService" as Svc
+  component "SqliteStorage" as Store
+  component "AppDbContext\n(EF Core)" as Db
+  interface "GET /api/recipes\n(HTTP, JSON)" as Http
+  interface "IStorage" as IStor
+}
+
+database "SQLite\nmealplanner.db\n(MEALPLANNER_DB)" as File
+
+Page ..> Api : getRecipes()
+Ep - Http
+Api ..> Http : fetch, cookie
+Auth ..> AuthSvc : UserExists()
+Ep ..> Svc : GetAll(userId)
+Store - IStor
+Svc ..> IStor : GetRecipes(userId)
+AuthSvc ..> IStor : UserExists(id)
+Store ..> Db
+Db ..> File : SQL
+
+note bottom of Auth
+  Перевіряє cookie до виклику
+  RecipeEndpoints; без входу — 401
+end note
+@enduml
