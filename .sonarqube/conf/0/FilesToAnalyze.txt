@@ -1,0 +1,1 @@
+﻿C:\Users\user03\Source\Repos\TRPZ_LAB_TR-42\src\EnergyAccounting.Client\Program.cs
