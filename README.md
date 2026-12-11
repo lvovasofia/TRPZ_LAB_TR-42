@@ -138,6 +138,139 @@ npm ci
 npm test
 ```
 
+## Запуск із пакета випуску v2.1.0
+
+Цей розділ — для людини, яка запускає продукт лише з архіву, без вихідного коду.
+
+### Версія
+
+| Поле | Значення |
+|---|---|
+| Версія | 2.1.0 |
+| Коміт | `177402a681e7ed3daa7efe8f9cc2d88562f58c24` (мітка `v2.1.0-rc.2`; фінальна мітка — `v2.1.0`) |
+| Архів | `mealplanner-2.1.0.zip` |
+| SHA-256 | `AFE5DD34B1CB4517834075C4158D33FAFF562B830D904A78C8747FFDB14C69F4` |
+
+Докладно про склад і збирання пакета — [`docs/release/package.md`](docs/release/package.md).
+
+### Вимоги
+
+- Windows 10/11 (64-біт) або macOS на процесорі Intel.
+- [ASP.NET Core Runtime 9.0](https://dotnet.microsoft.com/download/dotnet/9.0) (пакет залежить від середовища виконання; SDK не потрібен). Перевірка: `dotnet --list-runtimes` має показати `Microsoft.AspNetCore.App 9.0.x`.
+- Будь-який сучасний браузер.
+
+### 1. Перевірити архів
+
+Завантажте `mealplanner-2.1.0.zip` зі сторінки [Releases](../../releases) і порівняйте контрольну суму з наведеною вище.
+
+Windows (PowerShell):
+
+```powershell
+Get-FileHash .\mealplanner-2.1.0.zip -Algorithm SHA256
+```
+
+macOS (Terminal):
+
+```bash
+shasum -a 256 mealplanner-2.1.0.zip
+```
+
+Якщо значення не збігається, архів пошкоджено або підмінено — не запускайте його.
+
+### 2. Підготувати окремі каталоги
+
+Програму й базу даних тримайте в різних каталогах: тоді пакет можна замінити (оновити або повернути попередню версію), не видаляючи базу.
+
+Windows:
+
+```powershell
+mkdir C:\mealplanner\app
+mkdir C:\mealplanner\data
+tar -xf .\mealplanner-2.1.0.zip -C C:\mealplanner\app
+```
+
+macOS:
+
+```bash
+mkdir -p ~/mealplanner/app ~/mealplanner/data
+unzip mealplanner-2.1.0.zip -d ~/mealplanner/app
+```
+
+Після розпакування в каталозі програми буде `mealplanner-2.1.0/` з підкаталогами `server/` (сервер і сторінки клієнта), `migrations/` (програма створення бази) і файлом `VERSION.txt`.
+
+### 3. Задати налаштування
+
+Сервер і програма міграцій беруть налаштування зі змінних середовища. Задайте їх **у тому самому вікні** терміналу, де далі запускатимете команди: змінна діє лише в цьому вікні.
+
+| Змінна | Що задає | Значення в прикладі |
+|---|---|---|
+| `MEALPLANNER_DB` | шлях до файла бази SQLite | `C:\mealplanner\data\mealplanner.db` / `~/mealplanner/data/mealplanner.db` |
+| `ASPNETCORE_URLS` | адреса, на якій працює сервер | `http://localhost:5208` |
+
+Windows:
+
+```powershell
+$env:MEALPLANNER_DB = "C:\mealplanner\data\mealplanner.db"
+$env:ASPNETCORE_URLS = "http://localhost:5208"
+```
+
+macOS:
+
+```bash
+export MEALPLANNER_DB="$HOME/mealplanner/data/mealplanner.db"
+export ASPNETCORE_URLS="http://localhost:5208"
+```
+
+Якщо `MEALPLANNER_DB` не задано, сервер створить базу в каталозі профілю користувача (`%LOCALAPPDATA%\MealPlanner` або `~/Library/Application Support/MealPlanner`), а не в підготовленому каталозі даних.
+
+### 4. Створити базу (один раз)
+
+Сервер не створює таблиці сам. Перед першим запуском виконайте програму міграцій з каталогу `mealplanner-2.1.0`.
+
+Windows:
+
+```powershell
+cd C:\mealplanner\app\mealplanner-2.1.0
+.\migrations\efbundle-win-x64.exe
+```
+
+macOS:
+
+```bash
+cd ~/mealplanner/app/mealplanner-2.1.0
+chmod +x migrations/efbundle-osx-x64
+xattr -d com.apple.quarantine migrations/efbundle-osx-x64   # лише якщо macOS блокує запуск
+./migrations/efbundle-osx-x64
+```
+
+Очікуваний результат: `Applying migration '20261130080706_InitialCreate'. Done.` Повторний запуск на вже створеній базі нічого не змінює.
+
+### 5. Запустити сервер
+
+Сервер запускайте **з каталогу `server`**: якщо запустити з іншого каталогу, він не знайде сторінки клієнта (`wwwroot`).
+
+```powershell
+cd server
+dotnet EnergyAccounting.Api.dll
+```
+
+Очікуваний результат у консолі: `Now listening on: http://localhost:5208`.
+
+### 6. Відкрити клієнт
+
+Клієнт — це вебсторінки, які віддає сам сервер. Відкрийте в браузері **http://localhost:5208/** і перевірте основний сценарій (розділ [«Перевірка основного сценарію»](#перевірка-основного-сценарію)): реєстрація → рецепт → розклад → список покупок.
+
+Щоб зупинити сервер, натисніть `Ctrl+C` у вікні консолі. Після повторного запуску (кроки 3 і 5, без кроку 4) дані лишаються на місці, бо вони у файлі `MEALPLANNER_DB`.
+
+### Відомі обмеження
+
+- Лише HTTP, без HTTPS; сервер розрахований на локальний запуск на одному комп'ютері.
+- База — один локальний файл SQLite; одночасна робота кількох комп'ютерів з однією базою не передбачена.
+- Таблиці створює окрема програма міграцій (крок 4); сам сервер міграції не застосовує.
+- Для macOS програма міграцій зібрана лише для процесорів Intel (`osx-x64`).
+- Проєкт `EnergyAccounting.Client` у репозиторії — шаблонна заготовка; у пакет він не входить, клієнтом є вебсторінки з `server/wwwroot`.
+- Швидкодію перевірено для послідовних запитів одного користувача (`docs/quality/profile.md`), не для одночасної роботи багатьох.
+
 ## Запуск пакета попереднього випуску v1.0.0
 
 Версію 2.0.0 запускають із вихідного коду (тег `v2.0.0`).
