@@ -1,0 +1,32 @@
+@startuml
+' Діаграма розгортання випуску v2.1.0 (ЛР10, R4)
+skinparam dpi 150
+skinparam defaultFontSize 12
+skinparam nodesep 45
+skinparam ranksep 40
+left to right direction
+
+title Розгортання «Планувальника меню» v2.1.0 на одному комп'ютері
+
+node "Комп'ютер користувача\n(Windows 10/11, 64-біт, або macOS на Intel)" <<device>> as PC {
+
+  node "Браузер" <<executionEnvironment>> as Browser {
+    artifact "вебклієнт\n(HTML/JS з wwwroot:\nlogin, recipes, schedule, shopping)" as Client
+  }
+
+  node "ASP.NET Core Runtime 9.0\n(вебсервер Kestrel)" <<executionEnvironment>> as Runtime {
+    artifact "EnergyAccounting.Api.dll\n+ wwwroot\n(каталог mealplanner-2.1.0/server)" as Api
+  }
+
+  folder "Каталог даних\n(окремо від каталогу програми)" as DataDir {
+    artifact "mealplanner.db\n(SQLite)" as Db
+  }
+
+  artifact "efbundle\n(mealplanner-2.1.0/migrations)" as Bundle
+}
+
+Browser -- Runtime : HTTP, localhost:5208\n(ASPNETCORE_URLS)\nсторінки й запити /api
+Api ..> Db : читання/запис через EF Core\n(шлях — MEALPLANNER_DB)
+Bundle ..> Db : створює таблиці\n(один раз перед першим запуском)
+
+@enduml
